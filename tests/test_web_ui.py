@@ -85,7 +85,8 @@ def test_required_display_and_error_messages_are_present():
 
     assert "not available" in script
     assert "Average usage, not peak" not in script  # comes from the API, never hard-coded
-    assert "Risk levels give the same answer for this workload until it has enough history." in script
+    assert "All three risk levels currently produce the same recommendation for this workload." in script
+    assert "The final Hybrid recommendation is the larger of the ML prediction and the safeguard." in script
     assert "No request and no history: ML prediction only." in script
     assert "No scored runs yet: this workload has not run again in the test period." in script
     assert "The TraceAdvisor API is unreachable." in script
@@ -161,3 +162,57 @@ def test_javascript_syntax_when_node_is_available():
         text=True,
     )
     assert result.returncode == 0, result.stderr
+
+
+
+def test_frontend_contains_request_ownership_and_health_gating_regressions():
+    script = (WEB_DIR / "app.js").read_text()
+    html = (WEB_DIR / "index.html").read_text()
+
+    assert "beginRequest" in script and "isCurrentRequest" in script
+    assert "invalidateDataRequests" in script
+    assert "requestOwnerKey() !== ownerKey" in script
+    assert "Promise.allSettled([recommendationTask, historyTask])" in script
+    assert 'health.status !== "ok"' in script
+    assert "setDataControlsEnabled(false)" in script
+    assert 'id="startup-banner"' in html
+    assert 'id="retry-startup"' in html
+
+
+def test_frontend_compares_request_and_selected_policy_evidence():
+    script = (WEB_DIR / "app.js").read_text()
+
+    assert "Dataset-wide policy evidence: Request vs" in script
+    assert "requestPolicy()" in script
+    assert "requestEvidenceMetric" in script
+    assert "Valid violation rows" in script
+    assert "Average waste (" in script
+
+
+def test_frontend_contains_accessibility_overflow_and_pagination_fixes():
+    script = (WEB_DIR / "app.js").read_text()
+    styles = (WEB_DIR / "styles.css").read_text()
+
+    assert 'event.key === "ArrowRight"' in script
+    assert 'event.key === "ArrowLeft"' in script
+    assert 'tabindex="${checked ? 0 : -1}"' in script
+    assert "state.workloadLoading" in script
+    assert "lastPageOffset" in script
+    assert "min-width: 0" in styles
+    assert "overscroll-behavior-inline: contain" in styles
+    assert "Primary resource" in script
+
+
+def test_node_regression_suite_when_node_is_available():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed; browser-state regression tests skipped")
+    test_file = REPO_ROOT / "tests" / "js" / "test_web_ui_regressions.js"
+    result = subprocess.run(
+        [node, str(test_file)],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=REPO_ROOT,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -17,7 +17,11 @@
     <div id="health-summary" class="status-pill" aria-live="polite">Checking bundle…</div>
   </header>
 
-  <div id="global-banner" class="banner hidden" role="alert"></div>
+  <div id="startup-banner" class="banner info" role="status">Loading and verifying the recommendation bundle…</div>
+  <div id="global-banner" class="banner hidden" role="alert">
+    <span id="global-banner-message"></span>
+    <button id="retry-startup" class="secondary compact hidden" type="button">Retry</button>
+  </div>
   <div id="development-banner" class="banner warning hidden" role="status">
     Development data bundle — do not use these values for report figures or final screenshots.
   </div>

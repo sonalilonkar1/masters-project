@@ -14,7 +14,9 @@ const state = {
   workloadSearch: "",
   showAllWorkloads: false,
   policies: null,
-  controllers: new Map(),
+  policiesDatasetId: null,
+  requests: new Map(),
+  workloadLoading: false,
 };
 
 const el = (id) => document.getElementById(id);
@@ -46,15 +48,16 @@ function formatNumber(value) {
   return Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 });
 }
 
-function shortWorkloadName(value, max = 52) {
-  if (!value || value.length <= max) {
-    return value;
-  }
-  return `${value.slice(0, max)}…`;
-}
-
 function valueWithUnit(value, unit) {
   return value === null || value === undefined ? "not available" : `${formatNumber(value)} ${unit}`;
+}
+function rawValueWithUnit(value, unit) {
+  return value === null || value === undefined ? "not available" : `${String(value)} ${unit}`;
+}
+
+function shortWorkloadName(value, max = 52) {
+  if (!value || value.length <= max) return value;
+  return `${value.slice(0, max)}…`;
 }
 
 function pct(value) {
@@ -66,23 +69,55 @@ function timestamp(us) {
   return `${Number(us).toLocaleString()} μs`;
 }
 
+function lastPageOffset(total, limit) {
+  if (!Number.isFinite(Number(total)) || Number(total) <= 0) return 0;
+  const safeLimit = Math.max(1, Number(limit) || 1);
+  return Math.floor((Number(total) - 1) / safeLimit) * safeLimit;
+}
+
 function apiErrorMessage(error) {
   if (error?.name === "AbortError") return null;
   return error?.message || "The API request failed.";
 }
 
-function startRequest(scope) {
-  state.controllers.get(scope)?.abort();
-  const controller = new AbortController();
-  state.controllers.set(scope, controller);
-  return controller;
+function requestOwnerKey() {
+  return `${state.datasetId || ""}::${state.workload?.workload_id || ""}::${state.risk || ""}`;
 }
 
-async function fetchJson(path, { scope = null } = {}) {
-  const controller = scope ? startRequest(scope) : null;
+function beginRequest(scope, ownerKey) {
+  state.requests.get(scope)?.controller.abort();
+  const previous = state.requests.get(scope);
+  const request = {
+    scope,
+    ownerKey,
+    id: (previous?.id || 0) + 1,
+    controller: new AbortController(),
+  };
+  state.requests.set(scope, request);
+  return request;
+}
+
+function isCurrentRequest(request) {
+  const active = state.requests.get(request.scope);
+  return Boolean(active && active.id === request.id && active.ownerKey === request.ownerKey);
+}
+
+function invalidateRequest(scope) {
+  const active = state.requests.get(scope);
+  if (active) active.controller.abort();
+  state.requests.delete(scope);
+}
+
+function invalidateDataRequests() {
+  for (const scope of ["workloads", "recommendation", "history", "policies", "about"]) {
+    invalidateRequest(scope);
+  }
+}
+
+async function fetchJson(path, { request = null } = {}) {
   let response;
   try {
-    response = await fetch(path, { signal: controller?.signal, headers: { Accept: "application/json" } });
+    response = await fetch(path, { signal: request?.controller.signal, headers: { Accept: "application/json" } });
   } catch (error) {
     if (error.name === "AbortError") throw error;
     throw new Error("The TraceAdvisor API is unreachable. Start the FastAPI service and try again.");
@@ -94,9 +129,13 @@ async function fetchJson(path, { scope = null } = {}) {
   return body;
 }
 
-function showGlobalError(message) {
+function showGlobalError(message, showRetry = false) {
   const banner = el("global-banner");
-  banner.textContent = message;
+  const messageNode = el("global-banner-message");
+  if (messageNode) messageNode.textContent = message || "";
+  else banner.textContent = message || "";
+  const retry = el("retry-startup");
+  if (retry) setHidden(retry, !showRetry);
   setHidden(banner, !message);
 }
 
@@ -112,19 +151,38 @@ function setInlineError(name, message) {
   setHidden(node, !message);
 }
 
+function setDataControlsEnabled(enabled) {
+  for (const id of ["dataset-select", "workload-search", "show-all-workloads", "workload-page-size"]) {
+    const node = el(id);
+    if (node) node.disabled = !enabled;
+  }
+  el("risk-controls")?.querySelectorAll("button").forEach((button) => { button.disabled = !enabled; });
+  if (!enabled) {
+    el("workload-prev").disabled = true;
+    el("workload-next").disabled = true;
+  }
+}
+
+function clearInvalidDataViews(message = "Recommendations are unavailable until the bundle health check succeeds.") {
+  state.workload = null;
+  state.policies = null;
+  state.policiesDatasetId = null;
+  el("workload-list").innerHTML = "";
+  el("workload-count").textContent = "";
+  el("policies-content").innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+  clearWorkloadViews();
+  renderSelectionSummary();
+}
+
 function renderHealth() {
   if (!state.health) return;
   el("health-summary").textContent = `Bundle: ${state.health.bundle_status} · schema ${state.health.bundle_schema_version}`;
   setHidden(el("development-banner"), state.health.bundle_status !== "development");
-  if (state.health.status !== "ok") {
-    showGlobalError("The recommendation bundle health check is not OK. Do not rely on displayed values.");
-  }
 }
 
 function renderDatasetSelector() {
   const select = el("dataset-select");
   select.innerHTML = state.datasets.map((item) => `<option value="${escapeHtml(item.dataset_id)}">${escapeHtml(item.display_name)}</option>`).join("");
-  select.disabled = false;
   select.value = state.datasetId;
   renderDatasetSummary();
 }
@@ -136,7 +194,7 @@ function renderDatasetSummary() {
   el("dataset-summary").innerHTML = `${escapeHtml(resources)}<br>${formatCount(item.population.test_runs)} test runs · ${formatCount(item.population.workloads)} workloads · min_runs ${formatCount(item.min_runs)}`;
 }
 
-function renderRiskControls() {
+function renderRiskControls({ focusRisk = null } = {}) {
   const item = dataset();
   const container = el("risk-controls");
   if (!item || !state.riskConfig) {
@@ -146,15 +204,32 @@ function renderRiskControls() {
   container.innerHTML = state.riskConfig.risk_levels.map((level) => {
     const mapping = level.policies[item.dataset_id];
     const checked = level.risk_level === state.risk;
-    return `<button type="button" class="risk-option" role="radio" aria-checked="${checked}" data-risk="${escapeHtml(level.risk_level)}">
+    return `<button type="button" class="risk-option" role="radio" aria-checked="${checked}" tabindex="${checked ? 0 : -1}" data-risk="${escapeHtml(level.risk_level)}">
       <span class="risk-label">${escapeHtml(level.label)}${level.is_default ? " (default)" : ""}</span>
       <span class="risk-policy">${escapeHtml(mapping.policy)}</span>
       <span class="risk-description">${escapeHtml(level.description)}</span>
     </button>`;
   }).join("");
-  container.querySelectorAll("[data-risk]").forEach((button) => {
-    button.addEventListener("click", () => selectRisk(button.dataset.risk));
+
+  const buttons = [...container.querySelectorAll("[data-risk]")];
+  buttons.forEach((button, index) => {
+    button.addEventListener("click", () => selectRisk(button.dataset.risk, { restoreFocus: true }));
+    button.addEventListener("keydown", (event) => {
+      const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"];
+      if (!keys.includes(event.key)) return;
+      event.preventDefault();
+      let nextIndex = index;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % buttons.length;
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + buttons.length) % buttons.length;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = buttons.length - 1;
+      selectRisk(buttons[nextIndex].dataset.risk, { restoreFocus: true });
+    });
   });
+
+  if (focusRisk) {
+    container.querySelector(`[data-risk="${CSS.escape(focusRisk)}"]`)?.focus();
+  }
 }
 
 function renderSelectionSummary() {
@@ -169,10 +244,19 @@ function renderSelectionSummary() {
 }
 
 async function loadWorkloads() {
-  if (!state.datasetId) return;
+  if (!state.datasetId || state.health?.status !== "ok") return;
+  const ownerKey = `${state.datasetId}::${state.workloadSearch.trim()}::${state.showAllWorkloads}::${state.workloadLimit}::${state.workloadOffset}`;
+  const request = beginRequest("workloads", ownerKey);
+  state.workloadLoading = true;
   setLoading("choose", true);
   setInlineError("workload", null);
-  el("workload-list").innerHTML = "";
+  el("workload-prev").disabled = true;
+  el("workload-next").disabled = true;
+
+  if (state.workloadTotal > 0) {
+    const lastOffset = lastPageOffset(state.workloadTotal, state.workloadLimit);
+    state.workloadOffset = Math.min(state.workloadOffset, lastOffset);
+  }
 
   const params = new URLSearchParams({
     sort: "test_runs",
@@ -183,10 +267,13 @@ async function loadWorkloads() {
   if (!state.showAllWorkloads) params.set("has_history", "true");
 
   try {
-    const body = await fetchJson(`${API}/datasets/${encodeURIComponent(state.datasetId)}/workloads?${params}`, { scope: "workloads" });
+    const body = await fetchJson(`${API}/datasets/${encodeURIComponent(state.datasetId)}/workloads?${params}`, { request });
+    if (!isCurrentRequest(request)) return;
     state.workloadTotal = body.total;
+    state.workloadOffset = body.offset;
     renderWorkloads(body);
   } catch (error) {
+    if (!isCurrentRequest(request)) return;
     const message = apiErrorMessage(error);
     if (message) {
       setInlineError("workload", message);
@@ -194,7 +281,13 @@ async function loadWorkloads() {
       renderWorkloads({ total: 0, items: [], offset: 0, limit: state.workloadLimit });
     }
   } finally {
-    setLoading("choose", false);
+    if (isCurrentRequest(request)) {
+      state.workloadLoading = false;
+      setLoading("choose", false);
+      const total = state.workloadTotal;
+      el("workload-prev").disabled = state.workloadOffset <= 0;
+      el("workload-next").disabled = state.workloadOffset + state.workloadLimit >= total;
+    }
   }
 }
 
@@ -210,7 +303,7 @@ function renderWorkloads(body) {
       const fullDisplayName = item.display_name || item.workload_id;
       const fullWorkloadId = item.workload_id;
       return `<button type="button" class="workload-item${selected ? " selected" : ""}" data-workload="${escapeHtml(item.workload_id)}">
-        <span>
+        <span class="workload-text">
           <span class="workload-title" title="${escapeHtml(fullDisplayName)}">${escapeHtml(shortWorkloadName(fullDisplayName))}</span><br>
           <span class="workload-meta" title="${escapeHtml(fullWorkloadId)}">${escapeHtml(shortWorkloadName(fullWorkloadId, 64))} · ${formatCount(item.test_run_count)} test runs · ${formatCount(item.scored_run_count)} scored runs</span>
         </span>
@@ -225,53 +318,70 @@ function renderWorkloads(body) {
   const start = total ? body.offset + 1 : 0;
   const end = Math.min(body.offset + body.limit, total);
   el("workload-page").textContent = `${formatCount(start)}–${formatCount(end)} of ${formatCount(total)}`;
-  el("workload-prev").disabled = body.offset <= 0;
-  el("workload-next").disabled = body.offset + body.limit >= total;
+  el("workload-prev").disabled = state.workloadLoading || body.offset <= 0;
+  el("workload-next").disabled = state.workloadLoading || body.offset + body.limit >= total;
 }
 
 async function selectDataset(datasetId) {
+  invalidateDataRequests();
   state.datasetId = datasetId;
   state.workload = null;
   state.workloadOffset = 0;
+  state.workloadTotal = 0;
   state.workloadSearch = "";
+  state.policies = null;
+  state.policiesDatasetId = null;
   el("workload-search").value = "";
   state.risk = state.riskConfig.default_risk_level;
   renderDatasetSelector();
   renderRiskControls();
   renderSelectionSummary();
   clearWorkloadViews();
-  await Promise.all([loadWorkloads(), loadPolicies()]);
-  renderAbout();
+  el("policies-content").innerHTML = "";
+  await Promise.allSettled([loadWorkloads(), loadPolicies()]);
+  if (state.health?.status === "ok" && state.datasetId === datasetId) renderAbout();
 }
 
 async function selectWorkload(workload) {
+  invalidateRequest("recommendation");
+  invalidateRequest("history");
   state.workload = workload;
   renderSelectionSummary();
   el("workload-list").querySelectorAll(".workload-item").forEach((button) => {
     button.classList.toggle("selected", button.dataset.workload === workload.workload_id);
   });
+  clearWorkloadViews("Loading selected workload…");
   await loadWorkloadViews();
 }
 
-async function selectRisk(risk) {
+async function selectRisk(risk, { restoreFocus = false } = {}) {
+  invalidateRequest("recommendation");
+  invalidateRequest("history");
   state.risk = risk;
-  renderRiskControls();
+  renderRiskControls({ focusRisk: restoreFocus ? risk : null });
   renderSelectionSummary();
-  if (state.workload) await loadWorkloadViews();
+  if (state.workload) {
+    clearWorkloadViews("Loading selected risk level…");
+    await loadWorkloadViews();
+  }
 }
 
-function clearWorkloadViews() {
+function clearWorkloadViews(message = "No workload selected.") {
   for (const name of ["recommendation", "history"]) {
     setInlineError(name, null);
+    setLoading(name, false);
     setHidden(el(`${name}-content`), true);
     setHidden(el(`${name}-empty`), false);
-    el(`${name}-empty`).textContent = "No workload selected.";
+    el(`${name}-empty`).textContent = message;
   }
 }
 
 async function loadWorkloadViews() {
   const workloadId = state.workload?.workload_id;
-  if (!workloadId) return;
+  if (!workloadId || state.health?.status !== "ok") return;
+  const ownerKey = requestOwnerKey();
+  const recRequest = beginRequest("recommendation", ownerKey);
+  const historyRequest = beginRequest("history", ownerKey);
   const encodedDataset = encodeURIComponent(state.datasetId);
   const encodedWorkload = encodeURIComponent(workloadId);
   const query = `risk=${encodeURIComponent(state.risk)}`;
@@ -285,67 +395,117 @@ async function loadWorkloadViews() {
   setHidden(el("recommendation-empty"), true);
   setHidden(el("history-empty"), true);
 
-  const recPromise = fetchJson(`${API}/datasets/${encodedDataset}/workloads/${encodedWorkload}/recommendation?${query}`, { scope: "recommendation" });
-  const historyPromise = fetchJson(`${API}/datasets/${encodedDataset}/workloads/${encodedWorkload}/history?${query}`, { scope: "history" });
+  const recommendationTask = (async () => {
+    try {
+      const [rec] = await Promise.all([
+        fetchJson(`${API}/datasets/${encodedDataset}/workloads/${encodedWorkload}/recommendation?${query}`, { request: recRequest }),
+        ensurePoliciesForCurrentDataset(),
+      ]);
+      if (!isCurrentRequest(recRequest) || requestOwnerKey() !== ownerKey) return;
+      renderRecommendation(rec);
+    } catch (error) {
+      if (!isCurrentRequest(recRequest)) return;
+      const message = apiErrorMessage(error);
+      if (message) setInlineError("recommendation", message);
+    } finally {
+      if (isCurrentRequest(recRequest)) setLoading("recommendation", false);
+    }
+  })();
 
-  try {
-    const rec = await recPromise;
-    renderRecommendation(rec);
-  } catch (error) {
-    const message = apiErrorMessage(error);
-    if (message) setInlineError("recommendation", message);
-  } finally {
-    setLoading("recommendation", false);
-  }
+  const historyTask = (async () => {
+    try {
+      const history = await fetchJson(`${API}/datasets/${encodedDataset}/workloads/${encodedWorkload}/history?${query}`, { request: historyRequest });
+      if (!isCurrentRequest(historyRequest) || requestOwnerKey() !== ownerKey) return;
+      renderHistory(history);
+    } catch (error) {
+      if (!isCurrentRequest(historyRequest)) return;
+      const message = apiErrorMessage(error);
+      if (message) setInlineError("history", message);
+    } finally {
+      if (isCurrentRequest(historyRequest)) setLoading("history", false);
+    }
+  })();
 
-  try {
-    const history = await historyPromise;
-    renderHistory(history);
-  } catch (error) {
-    const message = apiErrorMessage(error);
-    if (message) setInlineError("history", message);
-  } finally {
-    setLoading("history", false);
-  }
+  await Promise.allSettled([recommendationTask, historyTask]);
 }
 
-function basisMessage(resource, rule) {
+function basisMessage(resource, rule, policy) {
   const basis = resource.basis || {};
   const count = basis.history_run_count;
   if (basis.type === "history") return `Based on ${formatCount(count)} earlier run${count === 1 ? "" : "s"}.`;
-  if (basis.type === "request_fallback") return `Only ${formatCount(count)} earlier run${count === 1 ? "" : "s"} (needs ${formatCount(rule.min_runs)}): we keep your request.`;
+  if (basis.type === "request_fallback") {
+    const prefix = `Only ${formatCount(count)} earlier run${count === 1 ? "" : "s"} (needs ${formatCount(rule.min_runs)}).`;
+    if (String(policy).toLowerCase() === "hybrid") {
+      if (resource.request === null || resource.request === undefined) {
+        return `${prefix} No original request is available for the safeguard; Hybrid relies on the ML prediction when available.`;
+      }
+      return `${prefix} The original request is used as the fallback safeguard. The final Hybrid recommendation is the larger of the ML prediction and the safeguard.`;
+    }
+    if (resource.request === null || resource.request === undefined) {
+      return `${prefix} No original request is available, so this policy cannot return a request fallback value.`;
+    }
+    return `${prefix} This policy falls back to the original request.`;
+  }
   if (basis.type === "model") return "No request and no history: ML prediction only.";
   if (basis.type === "request") return "Original request policy.";
   return `Basis: ${basis.type || "not available"}.`;
 }
 
+function requestPolicy() {
+  if (!state.policies || state.policiesDatasetId !== state.datasetId) return null;
+  return state.policies.policies.find((policy) => policy.policy_id === "request" || String(policy.policy).toLowerCase() === "request") || null;
+}
+
+function selectedEvidenceMetric(rec, resourceName) {
+  return rec.policy_evidence.resources.find((metric) => metric.resource === resourceName) || null;
+}
+
+function requestEvidenceMetric(resourceName) {
+  return requestPolicy()?.resources.find((metric) => metric.resource === resourceName) || null;
+}
+
 function renderRecommendation(rec) {
   const container = el("recommendation-content");
+  const currentDataset = dataset();
   const sameNotice = rec.same_for_all_risk_levels
-    ? `<div class="notice">Risk levels give the same answer for this workload until it has enough history.</div>`
+    ? `<div class="notice">All three risk levels currently produce the same recommendation for this workload. Identical values do not necessarily indicate insufficient historical evidence.</div>`
     : "";
 
-  const resources = rec.resources.map((resource) => `<article class="resource-card">
-      <h3>${escapeHtml(resource.resource)}</h3>
+  const resources = rec.resources.map((resource) => {
+    const primary = rec.primary_resource === resource.resource || currentDataset?.primary_resource === resource.resource;
+    return `<article class="resource-card${primary ? " primary-resource" : ""}">
+      <div class="resource-heading"><h3>${escapeHtml(resource.resource)}</h3>${primary ? '<span class="badge primary">Primary resource</span>' : ""}</div>
       <div class="muted">${escapeHtml(resource.label)} · ${escapeHtml(resource.unit)}</div>
       <div class="metric-pair">
-        <div class="metric-block"><span class="metric-label">Recommended</span><span class="metric-value" title="${escapeHtml(String(resource.recommended))}">${escapeHtml(valueWithUnit(resource.recommended, resource.unit))}</span></div>
-        <div class="metric-block"><span class="metric-label">Original request</span><span class="metric-value" title="${escapeHtml(String(resource.request))}">${escapeHtml(valueWithUnit(resource.request, resource.unit))}</span></div>
+        <div class="metric-block"><span class="metric-label">Recommended</span><span class="metric-value" title="${escapeHtml(rawValueWithUnit(resource.recommended, resource.unit))}">${escapeHtml(valueWithUnit(resource.recommended, resource.unit))}</span></div>
+        <div class="metric-block"><span class="metric-label">Original request</span><span class="metric-value" title="${escapeHtml(rawValueWithUnit(resource.request, resource.unit))}">${escapeHtml(valueWithUnit(resource.request, resource.unit))}</span></div>
       </div>
-      <p class="basis"><span class="badge ${resource.basis.type === "history" ? "history" : "fallback"}">${escapeHtml(resource.basis.type)}</span> ${escapeHtml(basisMessage(resource, rec.rule))}</p>
-    </article>`).join("");
+      <p class="basis"><span class="badge ${resource.basis.type === "history" ? "history" : "fallback"}">${escapeHtml(resource.basis.type)}</span> ${escapeHtml(basisMessage(resource, rec.rule, rec.policy))}</p>
+    </article>`;
+  }).join("");
 
-  const evidenceRows = rec.policy_evidence.resources.map((metric) => `<tr>
-    <th scope="row">${escapeHtml(metric.resource)} (${escapeHtml(metric.unit)})</th>
-    <td>${escapeHtml(pct(metric.violation_pct))}</td>
-    <td>${escapeHtml(valueWithUnit(metric.average_waste, metric.unit))}</td>
-    <td>${metric.valid_violation_count === null ? "not available" : formatCount(metric.valid_violation_count)}</td>
-  </tr>`).join("");
+  const request = requestPolicy();
+  const evidenceRows = rec.resources.flatMap((resource) => {
+    const selected = selectedEvidenceMetric(rec, resource.resource);
+    const baseline = requestEvidenceMetric(resource.resource);
+    const resourceLabel = `${resource.label} — ${resource.resource} (${resource.unit})`;
+    return [
+      `<tr><th scope="row" rowspan="3">${escapeHtml(resourceLabel)}</th><th scope="row">Violation rate</th><td>${escapeHtml(pct(baseline?.violation_pct))}</td><td>${escapeHtml(pct(selected?.violation_pct))}</td></tr>`,
+      `<tr><th scope="row">Average waste</th><td>${escapeHtml(valueWithUnit(baseline?.average_waste, resource.unit))}</td><td>${escapeHtml(valueWithUnit(selected?.average_waste, resource.unit))}</td></tr>`,
+      `<tr><th scope="row">Valid violation rows</th><td>${baseline?.valid_violation_count == null ? "not available" : formatCount(baseline.valid_violation_count)}</td><td>${selected?.valid_violation_count == null ? "not available" : formatCount(selected.valid_violation_count)}</td></tr>`,
+    ];
+  }).join("");
+
+  const requestAny = request?.any_resource;
+  const selectedAny = rec.policy_evidence.any_resource;
+  const anyResource = selectedAny || requestAny
+    ? `<div class="comparison-summary"><strong>Any-resource violation (Google only):</strong> Request ${escapeHtml(pct(requestAny?.violation_pct))} (${requestAny?.valid_violation_count == null ? "not available" : formatCount(requestAny.valid_violation_count)} valid violation rows) · ${escapeHtml(rec.policy)} ${escapeHtml(pct(selectedAny?.violation_pct))} (${selectedAny?.valid_violation_count == null ? "not available" : formatCount(selectedAny.valid_violation_count)} valid violation rows)</div>`
+    : "";
 
   const model = rec.rule.ml_model ? Object.entries(rec.rule.ml_model).map(([k, v]) => `${k}: ${v}`).join(", ") : null;
   container.innerHTML = `
     <div class="section-heading">
-      <div><h3>${escapeHtml(rec.display_name)}</h3><div class="muted">${escapeHtml(rec.workload_id)} · ${escapeHtml(rec.policy)} · latest run ${escapeHtml(rec.latest_run.occurrence_id)}</div></div>
+      <div><h3 title="${escapeHtml(rec.display_name)}">${escapeHtml(shortWorkloadName(rec.display_name, 80))}</h3><div class="muted" title="${escapeHtml(rec.workload_id)}">${escapeHtml(shortWorkloadName(rec.workload_id, 88))} · ${escapeHtml(rec.policy)} · latest run ${escapeHtml(rec.latest_run.occurrence_id)}</div></div>
     </div>
     ${sameNotice}
     <div class="resource-grid">${resources}</div>
@@ -355,13 +515,13 @@ function renderRecommendation(rec) {
       <p class="muted">min_runs: ${rec.rule.min_runs === null ? "not applicable" : formatCount(rec.rule.min_runs)}${rec.rule.safeguard_policy ? ` · safeguard: ${escapeHtml(rec.rule.safeguard_policy)}` : ""}${model ? ` · ML model: ${escapeHtml(model)}` : ""}</p>
     </div>
     <div class="evidence-card">
-      <h3>Dataset-wide policy evidence</h3>
-      <p class="muted">These metrics describe the selected policy across the dataset's final-test population; they are not specific to this workload.</p>
+      <h3>Dataset-wide policy evidence: Request vs ${escapeHtml(rec.policy)}</h3>
+      <p class="muted">These final-test metrics are dataset-wide, not specific to this workload. They compare the original Request policy with the selected recommendation policy.</p>
       <div class="table-wrap"><table>
-        <thead><tr><th>Resource</th><th>Violation rate</th><th>Average waste</th><th>Valid rows</th></tr></thead>
+        <thead><tr><th>Resource</th><th>Metric</th><th>Request</th><th>${escapeHtml(rec.policy)}</th></tr></thead>
         <tbody>${evidenceRows}</tbody>
       </table></div>
-      ${rec.policy_evidence.any_resource ? `<p><strong>Any-resource violation:</strong> ${escapeHtml(pct(rec.policy_evidence.any_resource.violation_pct))} (${formatCount(rec.policy_evidence.any_resource.valid_violation_count)} valid rows)</p>` : ""}
+      ${anyResource}
     </div>
     <div class="source-card">
       <div class="source-line">bundle status=${escapeHtml(rec.bundle.bundle_status)} · dataset status=${escapeHtml(rec.bundle.dataset_status)} · source run=${escapeHtml(rec.bundle.source_run_id ?? "not available")} · checksum=${escapeHtml(rec.bundle.bundle_checksum)}</div>
@@ -391,6 +551,20 @@ function finiteValues(values) {
   return values.filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
 }
 
+function paddedDomain(values) {
+  const finite = finiteValues(values);
+  if (!finite.length) return null;
+  let min = Math.min(...finite);
+  let max = Math.max(...finite);
+  if (min === max) {
+    const magnitude = Math.max(Math.abs(min), 1);
+    const pad = Math.max(magnitude * 1e-6, Number.EPSILON * magnitude * 16, 1e-9);
+    min -= pad;
+    max += pad;
+  }
+  return [min, max];
+}
+
 function linePath(points, xScale, yScale, valueKey) {
   const parts = [];
   let open = false;
@@ -409,14 +583,12 @@ function linePath(points, xScale, yScale, valueKey) {
 
 function svgLineChart(points, resourceName, unit) {
   const width = 920, height = 300, left = 64, right = 24, top = 24, bottom = 48;
-  const xs = finiteValues(points.map((p) => p.start_time_us));
-  const ys = finiteValues(points.flatMap((p) => [p.recommended, p.actual]));
-  if (!xs.length || !ys.length) return `<div class="empty-state">No plottable values.</div>`;
-  let minX = Math.min(...xs), maxX = Math.max(...xs);
-  let minY = Math.min(...ys), maxY = Math.max(...ys);
-  if (minX === maxX) { minX -= 1; maxX += 1; }
-  if (minY === maxY) { minY -= 1; maxY += 1; }
-  const yPad = (maxY - minY) * 0.08;
+  const xDomain = paddedDomain(points.map((p) => p.start_time_us));
+  const yDomain = paddedDomain(points.flatMap((p) => [p.recommended, p.actual]));
+  if (!xDomain || !yDomain) return `<div class="empty-state">No plottable values.</div>`;
+  let [minX, maxX] = xDomain;
+  let [minY, maxY] = yDomain;
+  const yPad = Math.max((maxY - minY) * 0.08, Math.abs(maxY) * Number.EPSILON * 32, 1e-12);
   minY -= yPad; maxY += yPad;
   const x = (v) => left + ((Number(v) - minX) / (maxX - minX)) * (width - left - right);
   const y = (v) => top + (1 - (Number(v) - minY) / (maxY - minY)) * (height - top - bottom);
@@ -428,8 +600,8 @@ function svgLineChart(points, resourceName, unit) {
   }).join("");
   const recPath = linePath(points, x, y, "recommended");
   const actualPath = linePath(points, x, y, "actual");
-  const recPoints = points.filter((p) => p.recommended !== null).map((p) => `<circle class="chart-point-rec" cx="${x(p.start_time_us)}" cy="${y(Number(p.recommended))}" r="4"><title>Recommendation run: ${escapeHtml(p.occurrence_id)} | start: ${escapeHtml(timestamp(p.start_time_us))} | recommended: ${escapeHtml(valueWithUnit(p.recommended, unit))}</title></circle>`).join("");
-  const actualPoints = points.filter((p) => p.actual !== null).map((p) => `<circle class="${p.exceeded ? "chart-point-exceeded" : "chart-point-actual"}" cx="${x(p.start_time_us)}" cy="${y(Number(p.actual))}" r="5"><title>Recommendation run: ${escapeHtml(p.occurrence_id)} | recommendation start: ${escapeHtml(timestamp(p.start_time_us))} | target run: ${escapeHtml(p.target_occurrence_id ?? "not available")} | target start: ${escapeHtml(timestamp(p.target_start_time_us))} | actual: ${escapeHtml(valueWithUnit(p.actual, unit))}${p.exceeded ? " | exceeded recommendation" : ""}</title></circle>`).join("");
+  const recPoints = points.filter((p) => p.recommended !== null).map((p) => `<circle class="chart-point-rec" cx="${x(p.start_time_us)}" cy="${y(Number(p.recommended))}" r="4"><title>Recommendation run: ${escapeHtml(p.occurrence_id)} | start: ${escapeHtml(timestamp(p.start_time_us))} | recommended: ${escapeHtml(rawValueWithUnit(p.recommended, unit))}</title></circle>`).join("");
+  const actualPoints = points.filter((p) => p.actual !== null).map((p) => `<circle class="${p.exceeded ? "chart-point-exceeded" : "chart-point-actual"}" cx="${x(p.start_time_us)}" cy="${y(Number(p.actual))}" r="5"><title>Recommendation run: ${escapeHtml(p.occurrence_id)} | recommendation start: ${escapeHtml(timestamp(p.start_time_us))} | target run: ${escapeHtml(p.target_occurrence_id ?? "not available")} | target start: ${escapeHtml(timestamp(p.target_start_time_us))} | actual: ${escapeHtml(rawValueWithUnit(p.actual, unit))}${p.exceeded ? " | exceeded recommendation" : ""}</title></circle>`).join("");
   return `<svg class="ta-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(resourceName)} recommendation and next-run actual history">
     ${grid}
     <line class="chart-axis" x1="${left}" y1="${height-bottom}" x2="${width-right}" y2="${height-bottom}"/>
@@ -485,27 +657,40 @@ function renderHistory(history) {
 }
 
 async function loadPolicies() {
-  if (!state.datasetId) return;
+  if (!state.datasetId || state.health?.status !== "ok") return null;
+  const datasetId = state.datasetId;
+  const request = beginRequest("policies", datasetId);
   setLoading("policies", true);
   setInlineError("policies", null);
-  el("policies-content").innerHTML = "";
   try {
-    state.policies = await fetchJson(`${API}/datasets/${encodeURIComponent(state.datasetId)}/policies`, { scope: "policies" });
+    const body = await fetchJson(`${API}/datasets/${encodeURIComponent(datasetId)}/policies`, { request });
+    if (!isCurrentRequest(request) || state.datasetId !== datasetId) return null;
+    state.policies = body;
+    state.policiesDatasetId = datasetId;
     renderPolicies();
+    return body;
   } catch (error) {
+    if (!isCurrentRequest(request)) return null;
     state.policies = null;
+    state.policiesDatasetId = null;
     const message = apiErrorMessage(error);
     if (message) setInlineError("policies", message);
+    return null;
   } finally {
-    setLoading("policies", false);
+    if (isCurrentRequest(request)) setLoading("policies", false);
   }
+}
+
+async function ensurePoliciesForCurrentDataset() {
+  if (state.policies && state.policiesDatasetId === state.datasetId) return state.policies;
+  return loadPolicies();
 }
 
 function policyMetric(policy, resource) {
   return policy.resources.find((r) => r.resource === resource) || null;
 }
 
-function svgScatter(policies, resourceName, isAnyResource = false) {
+function svgScatter(policies, resourceName, unit = "", isAnyResource = false) {
   const points = policies.map((policy) => {
     const metric = isAnyResource ? policy.any_resource : policyMetric(policy, resourceName);
     return {
@@ -520,9 +705,11 @@ function svgScatter(policies, resourceName, isAnyResource = false) {
   const width = 920, height = 300, left = 70, right = 30, top = 24, bottom = 54;
   const xs = isAnyResource ? points.map((_, i) => i) : points.map((p) => Number(p.x));
   const ys = points.map((p) => Number(p.y));
-  let minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  if (minX === maxX) { minX -= 1; maxX += 1; }
-  if (minY === maxY) { minY = Math.max(0, minY - 1); maxY += 1; }
+  const xDomain = paddedDomain(xs);
+  const yDomain = paddedDomain(ys);
+  if (!xDomain || !yDomain) return `<div class="empty-state">No comparable values are available.</div>`;
+  const [minX, maxX] = xDomain;
+  const [minY, maxY] = yDomain;
   const x = (v) => left + ((Number(v) - minX) / (maxX - minX)) * (width - left - right);
   const y = (v) => top + (1 - (Number(v) - minY) / (maxY - minY)) * (height - top - bottom);
   const policyLabelOffsets = {
@@ -534,18 +721,18 @@ function svgScatter(policies, resourceName, isAnyResource = false) {
     ml: { x: 0, y: -10 },
     hybrid: { x: 10, y: 12 },
   };
-
   const circles = points.map((p, i) => {
     const xv = isAnyResource ? i : p.x;
     const risk = p.risk.length ? ` · risk: ${p.risk.join(", ")}` : "";
     const offset = policyLabelOffsets[String(p.policy).toLowerCase()] || { x: 0, y: -10 };
-    return `<g><circle class="scatter-point${p.risk.length ? " risk" : ""}" cx="${x(xv)}" cy="${y(p.y)}" r="7"><title>${escapeHtml(p.policy)}${escapeHtml(risk)} · violation ${escapeHtml(pct(p.y))}${isAnyResource ? "" : ` · average waste ${escapeHtml(formatNumber(p.x))}`}</title></circle><text class="chart-label" x="${x(xv)+offset.x}" y="${y(p.y)+offset.y}" text-anchor="middle">${escapeHtml(p.policy)}</text></g>`;
+    const waste = isAnyResource ? "" : ` · average waste ${escapeHtml(rawValueWithUnit(p.x, unit))}`;
+    return `<g><circle class="scatter-point${p.risk.length ? " risk" : ""}" cx="${x(xv)}" cy="${y(p.y)}" r="7"><title>${escapeHtml(p.policy)}${escapeHtml(risk)} · violation ${escapeHtml(pct(p.y))}${waste}</title></circle><text class="chart-label" x="${x(xv)+offset.x}" y="${y(p.y)+offset.y}" text-anchor="middle">${escapeHtml(p.policy)}</text></g>`;
   }).join("");
   return `<svg class="ta-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Policy comparison for ${escapeHtml(resourceName)}">
     <line class="chart-axis" x1="${left}" y1="${height-bottom}" x2="${width-right}" y2="${height-bottom}"/>
     <line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${height-bottom}"/>
     ${circles}
-    <text class="chart-label" x="${(left+width-right)/2}" y="${height-12}" text-anchor="middle">${isAnyResource ? "Policies" : "Average waste"}</text>
+    <text class="chart-label" x="${(left+width-right)/2}" y="${height-12}" text-anchor="middle">${isAnyResource ? "Policies" : `Average waste (${escapeHtml(unit)})`}</text>
     <text class="chart-label" transform="translate(16 ${(top+height-bottom)/2}) rotate(-90)" text-anchor="middle">Violation rate (%)</text>
   </svg>`;
 }
@@ -553,26 +740,29 @@ function svgScatter(policies, resourceName, isAnyResource = false) {
 function renderPolicies() {
   const body = state.policies;
   const item = dataset();
-  if (!body || !item) return;
+  if (!body || !item || state.policiesDatasetId !== state.datasetId) return;
   const resourceNames = item.resources.map((r) => r.resource);
   const cards = resourceNames.map((name) => {
-    const unit = item.resources.find((r) => r.resource === name)?.unit || "";
+    const resourceMeta = item.resources.find((r) => r.resource === name) || {};
+    const unit = resourceMeta.unit || "";
+    const primary = item.primary_resource === name;
     const rows = body.policies.map((policy) => {
       const m = policyMetric(policy, name);
       const risk = policy.risk_levels.length ? policy.risk_levels.map((level) => `<span class="badge risk">${escapeHtml(riskInfo(level)?.label || level)}</span>`).join("") : "—";
-      return `<tr><th scope="row">${escapeHtml(policy.policy)}</th><td>${risk}</td><td>${escapeHtml(pct(m?.violation_pct))}</td><td>${escapeHtml(valueWithUnit(m?.average_waste, unit))}</td><td>${m?.valid_violation_count === null || m?.valid_violation_count === undefined ? "not available" : formatCount(m.valid_violation_count)}</td></tr>`;
+      return `<tr><th scope="row">${escapeHtml(policy.policy)}</th><td>${risk}</td><td>${escapeHtml(pct(m?.violation_pct))}</td><td title="${escapeHtml(rawValueWithUnit(m?.average_waste, unit))}">${escapeHtml(valueWithUnit(m?.average_waste, unit))}</td><td>${m?.valid_violation_count == null ? "not available" : formatCount(m.valid_violation_count)}</td></tr>`;
     }).join("");
-    return `<article class="chart-card">
-      <h3>${escapeHtml(name)} (${escapeHtml(unit)})</h3>
-      <div class="chart-wrap">${svgScatter(body.policies, name)}</div>
-      <div class="table-wrap"><table><thead><tr><th>Policy</th><th>Risk level</th><th>Violation rate</th><th>Average waste</th><th>Valid rows</th></tr></thead><tbody>${rows}</tbody></table></div>
+    return `<article class="chart-card${primary ? " primary-resource" : ""}">
+      <div class="resource-heading"><h3>${escapeHtml(resourceMeta.label || name)} — ${escapeHtml(name)} (${escapeHtml(unit)})</h3>${primary ? '<span class="badge primary">Primary resource</span>' : ""}</div>
+      <p class="muted">${escapeHtml(resourceMeta.description || "")}</p>
+      <div class="chart-wrap">${svgScatter(body.policies, name, unit)}</div>
+      <div class="table-wrap"><table><thead><tr><th>Policy</th><th>Risk level</th><th>Violation rate</th><th>Average waste (${escapeHtml(unit)})</th><th>Valid violation rows</th></tr></thead><tbody>${rows}</tbody></table></div>
     </article>`;
   });
 
   const hasAny = body.policies.some((policy) => policy.any_resource !== null);
   if (hasAny) {
-    const rows = body.policies.map((policy) => `<tr><th scope="row">${escapeHtml(policy.policy)}</th><td>${policy.risk_levels.map((level) => escapeHtml(riskInfo(level)?.label || level)).join(", ") || "—"}</td><td>${escapeHtml(pct(policy.any_resource?.violation_pct))}</td><td>${policy.any_resource?.valid_violation_count === null || policy.any_resource?.valid_violation_count === undefined ? "not available" : formatCount(policy.any_resource.valid_violation_count)}</td></tr>`).join("");
-    cards.push(`<article class="chart-card"><h3>Any-resource violation</h3><p class="muted">Google only. Alibaba does not publish this combined metric.</p><div class="chart-wrap">${svgScatter(body.policies, "any resource", true)}</div><div class="table-wrap"><table><thead><tr><th>Policy</th><th>Risk level</th><th>Violation rate</th><th>Valid rows</th></tr></thead><tbody>${rows}</tbody></table></div></article>`);
+    const rows = body.policies.map((policy) => `<tr><th scope="row">${escapeHtml(policy.policy)}</th><td>${policy.risk_levels.map((level) => escapeHtml(riskInfo(level)?.label || level)).join(", ") || "—"}</td><td>${escapeHtml(pct(policy.any_resource?.violation_pct))}</td><td>${policy.any_resource?.valid_violation_count == null ? "not available" : formatCount(policy.any_resource.valid_violation_count)}</td></tr>`).join("");
+    cards.push(`<article class="chart-card"><h3>Any-resource violation</h3><p class="muted">Google only. Alibaba does not publish this combined metric.</p><div class="chart-wrap">${svgScatter(body.policies, "any resource", "", true)}</div><div class="table-wrap"><table><thead><tr><th>Policy</th><th>Risk level</th><th>Violation rate</th><th>Valid violation rows</th></tr></thead><tbody>${rows}</tbody></table></div></article>`);
   }
   el("policies-content").innerHTML = cards.join("");
 }
@@ -639,11 +829,16 @@ function wireEvents() {
     }, 250);
   });
   el("workload-prev").addEventListener("click", () => {
+    if (state.workloadLoading) return;
     state.workloadOffset = Math.max(0, state.workloadOffset - state.workloadLimit);
     loadWorkloads();
   });
   el("workload-next").addEventListener("click", () => {
-    state.workloadOffset += state.workloadLimit;
+    if (state.workloadLoading || state.workloadOffset + state.workloadLimit >= state.workloadTotal) return;
+    state.workloadOffset = Math.min(
+      state.workloadOffset + state.workloadLimit,
+      lastPageOffset(state.workloadTotal, state.workloadLimit),
+    );
     loadWorkloads();
   });
   el("workload-page-size").addEventListener("change", (event) => {
@@ -651,31 +846,69 @@ function wireEvents() {
     state.workloadOffset = 0;
     loadWorkloads();
   });
+  el("retry-startup").addEventListener("click", () => boot({ rewired: true }));
 }
 
-async function boot() {
-  wireEvents();
+async function boot({ rewired = false } = {}) {
+  if (!rewired) wireEvents();
+  invalidateDataRequests();
+  setDataControlsEnabled(false);
+  showGlobalError(null);
+  setHidden(el("startup-banner"), false);
+  el("startup-banner").textContent = "Loading and verifying the recommendation bundle…";
+  el("health-summary").textContent = "Checking bundle…";
+  setHidden(el("development-banner"), true);
+  clearInvalidDataViews("Waiting for a healthy recommendation bundle…");
+
   try {
-    const [health, datasets, risks] = await Promise.all([
-      fetchJson(`${API}/health`),
+    const health = await fetchJson(`${API}/health`);
+    state.health = health;
+    renderHealth();
+    if (health.status !== "ok") {
+      setHidden(el("startup-banner"), true);
+      setDataControlsEnabled(false);
+      clearInvalidDataViews();
+      showGlobalError("The recommendation bundle health check is not OK. Recommendations are disabled until health is restored.", true);
+      return;
+    }
+
+    const [datasets, risks] = await Promise.all([
       fetchJson(`${API}/datasets`),
       fetchJson(`${API}/risk-levels`),
     ]);
-    state.health = health;
     state.datasets = datasets.datasets;
     state.riskConfig = risks;
     state.datasetId = state.datasets[0]?.dataset_id || null;
     state.risk = risks.default_risk_level;
-    renderHealth();
-    el("workload-search").disabled = false;
-    el("show-all-workloads").disabled = false;
     if (!state.datasetId) throw new Error("The API returned no datasets.");
+    setHidden(el("startup-banner"), true);
+    setDataControlsEnabled(true);
     await selectDataset(state.datasetId);
+    setDataControlsEnabled(true);
   } catch (error) {
     const message = apiErrorMessage(error);
-    if (message) showGlobalError(message);
+    setHidden(el("startup-banner"), true);
+    setDataControlsEnabled(false);
+    clearInvalidDataViews("The API is unavailable; no recommendation data is displayed.");
+    if (message) showGlobalError(`${message} Use Retry after the service is available.`, true);
     el("health-summary").textContent = "API unavailable";
   }
 }
 
-document.addEventListener("DOMContentLoaded", boot);
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    paddedDomain,
+    basisMessage,
+    shortWorkloadName,
+    rawValueWithUnit,
+    lastPageOffset,
+    state,
+    beginRequest,
+    isCurrentRequest,
+    invalidateRequest,
+  };
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", boot);
+}
