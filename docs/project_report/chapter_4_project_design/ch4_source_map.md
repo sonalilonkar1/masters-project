@@ -111,7 +111,7 @@
 | Writing source | System guide §2.1, §7.2 (last paragraph), §10.2, §12 |
 | Code | `scripts/build_alibaba_gpu_2020_canonical.py` — `verify_output` (L327), `publish` (L397); `scripts/run_alibaba_gpu_2020_baselines.py` — `verify_targets` (L92) |
 | Artifacts | `reports/results/google_subset/` (manifest, run metadata, tables); `data/processed/alibaba_gpu_v2020/metadata.json`, `SHA256SUMS` |
-| Presentation | No code or stack yet; keep general, written as implemented |
+| Presentation | `src/service/api.py`, `src/service/bundle.py`, `src/service/schemas.py`; `web/index.html`, `web/styles.css`, `web/app.js`; read-only API and static frontend served by FastAPI |
 
 ---
 

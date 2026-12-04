@@ -1,6 +1,6 @@
 # Chapter 8. Operations, Reproducibility, and Future Deployment
 
-This chapter describes how TraceAdvisor is run and how its reported results can be reproduced. Section 8.1 gives the run order for each dataset and the checks that protect a run, Section 8.2 the environment, repository layout and provenance records needed to reproduce the results, and Section 8.3 the planned developer-facing API and web frontend. The design of the artifact layer is described in Section 4.4 and its implementation in Section 5.6.
+This chapter describes how TraceAdvisor is run and how its reported results can be reproduced. Section 8.1 gives the run order for each dataset and the checks that protect a run, Section 8.2 the environment, repository layout and provenance records needed to reproduce the results, and Section 8.3 the implemented developer-facing API and web frontend. The design of the artifact layer is described in Section 4.4 and its implementation in Section 5.6.
 
 ## 8.1 Offline Artifact Workflow
 
@@ -68,16 +68,16 @@ The web frontend lets a developer select Google ClusterData 2019 or Alibaba GPU 
 - **Balanced** maps to P95;
 - **Efficient** maps to P90.
 
-For the selected workload, the recommendation view places recommended CPU and memory beside the original request and explains the basis of each resource independently: history, request fallback or ML-only. It also shows the history count, the policy rule, the dataset-wide violation and waste evidence returned by the API, and provenance for the loaded bundle. When all risk levels produce the same answer because the workload does not yet have enough history, the interface says so explicitly rather than implying that the control changes the recommendation. The history view compares the recommendation made at run *i* with the observed usage of run *i + 1* and never plots a missing actual value as zero.
+For the selected workload, the recommendation view identifies the dataset and selected risk level, places recommended CPU and memory beside the original request, and explains the basis of each resource independently: history, request fallback or ML-only. It also shows the history count, the policy rule, the dataset-wide violation and waste evidence returned by the API, and provenance for the loaded bundle. Identical values across risk levels are reported as an observation about the current workload, not as proof that historical evidence is insufficient. When the original request is used as the Hybrid safeguard, the final Hybrid recommendation remains the maximum of the ML prediction and that safeguard; this is distinct from direct Request fallback. The history view compares the recommendation made at run *i* with the observed usage of run *i + 1* and never plots a missing actual value as zero.
 
 ![Verified-bundle risk-level recommendation view](figures/fig_8_1.png)
 
-**Figure 8.1** Risk-based recommendation view from the verified bundle: selected workload, risk level, recommended CPU and memory, original request, per-resource basis, rule and dataset-wide policy evidence
+**Figure 8.1** Risk-based recommendation view from the verified Google bundle, with Restrictive (Hybrid) selected: selected workload, recommendation values, Request baseline, per-resource basis, rule, dataset-wide policy evidence and provenance. Verification establishes artifact integrity and provenance; it does not remove the documented limitations of the Google ClusterData2019 evaluation, which remains provisional as discussed in Chapter 7.
 
 A separate policy-comparison view shows all seven evaluated policies for the selected dataset (Figure 8.2). CPU and memory are presented separately; Google also includes the supported any-resource violation view. Restrictive, Balanced and Efficient are marked on the plots and the same values are repeated in accessible tables with valid-row denominators. The two datasets are never combined or ranked against each other.
 
-![Verified-bundle policy comparison view](figures/fig_8_2.png)
+![Verified-bundle policy comparison view](figures/fig_8_2_compact.png)
 
-**Figure 8.2** Policy comparison from the verified Google bundle: all seven policies with risk mappings, violation rates and valid-row counts
+**Figure 8.2** Policy comparison from the verified Google bundle: all seven policies with Restrictive, Balanced and Efficient mappings, resource units, violation rates, valid-row denominators and waste values. Verification establishes artifact integrity and provenance; Google results remain provisional and should be interpreted with the Chapter 7 evaluation caveats. Alibaba's published final-test status is separate.
 
 The UI can be run locally with one command, `uvicorn --factory src.service.api:create_app`, and uses the committed verified bundle for final screenshots and demonstrations. A fixture-backed development mode is available for automated tests and edge-case checks; development bundles are visibly marked and are not used for report figures. Because the presentation layer depends only on the published bundle, it remains decoupled from the raw traces and the evaluation pipeline. A later shadow-mode deployment could reuse the interface while comparing advisory recommendations with observed usage without changing the resources actually allocated (Section 9.3).

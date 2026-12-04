@@ -49,7 +49,7 @@
 | Frontend | `web/index.html`, `web/styles.css`, `web/app.js`; static HTML/CSS/JavaScript served by FastAPI |
 | Risk mapping | `config/ui_risk_levels.json`: Restrictive → Hybrid, Balanced → P95, Efficient → P90 |
 | Frontend behavior | Task 16 tests in `tests/test_web_ui.py`; fixture bundle in `tests/fixtures/ui_bundle/` |
-| Final screenshots | `chapter_8_operations_and_reproducibility/figures/fig_8_1.png` and `fig_8_2.png`, captured only from `bundle_status: verified` |
+| Final screenshots | `chapter_8_operations_and_reproducibility/figures/fig_8_1.png` and `fig_8_2.png`, captured only from `bundle_status: verified`; captions identify the dataset, selected risk level, Request baseline and Google evaluation caveat |
 | Local run | `uvicorn --factory src.service.api:create_app`, then `http://127.0.0.1:8000/` |
 
 
