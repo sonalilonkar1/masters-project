@@ -189,7 +189,7 @@
     "numpy": "2.5.4",
     "pandas": "2.3.3",
     "pyarrow": "23.0.1",
-    "python": "3.12.13"
+    "python": "3.12.15"
   },
   "executable_code": {
     "capability_registry": {
@@ -552,7 +552,7 @@
     },
     {
       "path": "report_sources.csv",
-      "sha256": "c71409d8b59acadce479966b2e466baf53a029e0cdd396603a96d5eefaea06f7"
+      "sha256": "f0982520ec6b7242903e90cf0bed25fd85701042176a7fbd29602745f9928142"
     },
     {
       "path": "reporting_decisions.csv",
@@ -637,7 +637,7 @@
     {
       "path": "docs/planning/github_issues/task10_google_subset_corrections_and_rerun.md",
       "path_base": "input_artifact_root",
-      "sha256": "3f9fda9941e3c4cb8d5f0fdc3ce6bc23891d8e7b45f1b1fca72c88cfabb06f08"
+      "sha256": "0b629e3be6b982a90247fd262754c034c3b993c0341137bb5753c6bf99ad893d"
     },
     {
       "path": "docs/planning/github_issues/task11_azure_vm_dataset_integration.md",

@@ -60,6 +60,16 @@ CHECKSUMMED_ARTIFACTS = [
     "n05_locked_models/memory_random_forest.joblib",
 ]
 
+# Notebook 04 files that Notebook 05 reads and must record in
+# ml_metadata.json["input_artifact_sha256"].
+N05_REQUIRED_N04_INPUTS = [
+    "train_occurrences.parquet",
+    "val_occurrences.parquet",
+    "test_occurrences.parquet",
+    "metadata.json",
+    "baseline_validation_comparison.csv",
+]
+
 # Corrected small files copied next to this script (source -> copy name).
 COPIED_ARTIFACTS = {
     "metadata.json": "n04_metadata.json",
@@ -294,11 +304,102 @@ def leakage_audit(
     return audit
 
 
-def main() -> None:
-    before_n04 = load_json(PUBLISHED_DIR / "n04_metadata.json")
-    before_n05 = load_json(PUBLISHED_DIR / "n05_ml_metadata.json")
-    after_n04 = load_json(DATA_DIR / "metadata.json")
-    after_n05 = load_json(DATA_DIR / "ml_metadata.json")
+def validate_n05_provenance(
+    after_n04: dict,
+    after_n05: dict,
+    after_ml: pd.DataFrame,
+    val_predictions: pd.DataFrame,
+    occurrences: dict[str, pd.DataFrame],
+    data_dir: Path,
+) -> None:
+    """Refuse Notebook 05 outputs that were not built from the current Notebook 04 files.
+
+    Notebook 05 records the SHA-256 of every Notebook 04 file it read
+    (input_artifact_sha256 in ml_metadata.json). Every recorded hash must match
+    the current file, and the Notebook 05 populations and baseline choice must
+    agree with Notebook 04. Any problem raises RuntimeError before anything is
+    written.
+    """
+    problems = []
+
+    recorded = after_n05.get("input_artifact_sha256")
+    if not isinstance(recorded, dict):
+        raise RuntimeError(
+            "Notebook 05 provenance missing: ml_metadata.json has no input_artifact_sha256. "
+            "Rerun Notebook 05 on the current Notebook 04 artifacts."
+        )
+    if set(recorded) != set(N05_REQUIRED_N04_INPUTS):
+        problems.append(
+            f"input_artifact_sha256 lists {sorted(recorded)}, expected {sorted(N05_REQUIRED_N04_INPUTS)}"
+        )
+    for name in sorted(set(recorded) & set(N05_REQUIRED_N04_INPUTS)):
+        path = data_dir / name
+        if not path.exists():
+            problems.append(f"{name} recorded by Notebook 05 is missing")
+        elif sha256(path) != recorded[name]:
+            problems.append(f"{name} differs from the file Notebook 05 read")
+
+    expected_rows = int(after_n04["common_validation_population"]["occurrences"])
+    if int(after_n05.get("common_validation_occurrences", -1)) != expected_rows:
+        problems.append(
+            f"Notebook 05 common_validation_occurrences is {after_n05.get('common_validation_occurrences')}, "
+            f"Notebook 04 records {expected_rows}"
+        )
+    if after_n05.get("n04_selected_baseline_policy") != after_n04["selected_baseline_policy"]:
+        problems.append(
+            f"Notebook 05 baseline {after_n05.get('n04_selected_baseline_policy')!r} differs from "
+            f"Notebook 04 {after_n04['selected_baseline_policy']!r}"
+        )
+    if after_n05.get("baseline_min_runs") != after_n04["selected_min_runs"]:
+        problems.append(
+            f"Notebook 05 min_runs {after_n05.get('baseline_min_runs')!r} differs from "
+            f"Notebook 04 {after_n04['selected_min_runs']!r}"
+        )
+
+    wrong_rows = after_ml.loc[after_ml["validation_rows"] != expected_rows]
+    if len(after_ml) == 0 or len(wrong_rows):
+        problems.append(
+            f"{len(wrong_rows)} of {len(after_ml)} rows of ml_validation_model_comparison.csv do not "
+            f"use {expected_rows} validation rows"
+        )
+
+    validation = occurrences["validation"]
+    population = set(
+        validation.loc[
+            validation[[TARGET_CPU_COL, TARGET_MEMORY_COL]].notna().all(axis=1),
+            "occurrence_id",
+        ]
+    )
+    if len(population) != expected_rows:
+        problems.append(
+            f"val_occurrences.parquet has {len(population)} rows with both targets, metadata records {expected_rows}"
+        )
+    if (
+        len(val_predictions) != expected_rows
+        or not val_predictions["occurrence_id"].is_unique
+        or set(val_predictions["occurrence_id"]) != population
+    ):
+        problems.append(
+            f"val_ml_predictions.parquet ({len(val_predictions)} rows) is not the Notebook 04 "
+            f"validation population ({expected_rows} rows)"
+        )
+
+    if problems:
+        raise RuntimeError(
+            "Notebook 05 outputs are not bound to the current Notebook 04 artifacts: "
+            + "; ".join(problems)
+        )
+
+
+def main(
+    published_dir: Path = PUBLISHED_DIR,
+    data_dir: Path = DATA_DIR,
+    out_dir: Path = OUT_DIR,
+) -> None:
+    before_n04 = load_json(published_dir / "n04_metadata.json")
+    before_n05 = load_json(published_dir / "n05_ml_metadata.json")
+    after_n04 = load_json(data_dir / "metadata.json")
+    after_n05 = load_json(data_dir / "ml_metadata.json")
 
     if after_n04.get("target_split_isolation") is not True:
         raise RuntimeError("data/processed/google_subset_v1 is not the split-isolated Task 10 output.")
@@ -307,15 +408,21 @@ def main() -> None:
     if before_n04["split_boundaries"] != after_n04["split_boundaries"]:
         raise RuntimeError("Split boundaries changed; the correction must not move them.")
 
-    before_baselines = pd.read_csv(PUBLISHED_DIR / "tables" / "baseline_validation_comparison.csv")
-    after_baselines = pd.read_csv(DATA_DIR / "baseline_validation_comparison.csv")
+    occurrences = {name: pd.read_parquet(data_dir / file) for name, file in SPLIT_FILES.items()}
+    after_ml = pd.read_csv(data_dir / "ml_validation_model_comparison.csv")
+    val_predictions = pd.read_parquet(data_dir / "val_ml_predictions.parquet")
+
+    # Notebook 05 must have been built from exactly these Notebook 04 files.
+    # Checked before any output is computed or written.
+    validate_n05_provenance(after_n04, after_n05, after_ml, val_predictions, occurrences, data_dir)
+
+    before_baselines = pd.read_csv(published_dir / "tables" / "baseline_validation_comparison.csv")
+    after_baselines = pd.read_csv(data_dir / "baseline_validation_comparison.csv")
     baselines = baseline_before_after(before_baselines, after_baselines)
 
-    before_ml = pd.read_csv(PUBLISHED_DIR / "tables" / "ml_validation_model_comparison.csv")
-    after_ml = pd.read_csv(DATA_DIR / "ml_validation_model_comparison.csv")
+    before_ml = pd.read_csv(published_dir / "tables" / "ml_validation_model_comparison.csv")
     ml = ml_before_after(before_ml, after_ml)
 
-    occurrences = {name: pd.read_parquet(DATA_DIR / file) for name, file in SPLIT_FILES.items()}
     audit = leakage_audit(occurrences, after_n04["split_boundaries"], before_n04, after_n04)
 
     selected = {
@@ -338,18 +445,18 @@ def main() -> None:
         "split_boundaries_unchanged": True,
     }
 
-    baselines.to_csv(OUT_DIR / "baseline_validation_before_after.csv", index=False)
-    ml.to_csv(OUT_DIR / "ml_validation_before_after.csv", index=False)
-    audit.to_csv(OUT_DIR / "leakage_audit.csv", index=False)
-    with open(OUT_DIR / "selection_before_after.json", "w", encoding="utf-8") as file:
+    baselines.to_csv(out_dir / "baseline_validation_before_after.csv", index=False)
+    ml.to_csv(out_dir / "ml_validation_before_after.csv", index=False)
+    audit.to_csv(out_dir / "leakage_audit.csv", index=False)
+    with open(out_dir / "selection_before_after.json", "w", encoding="utf-8") as file:
         json.dump(selected, file, indent=2)
         file.write("\n")
 
     for source, copy_name in COPIED_ARTIFACTS.items():
-        shutil.copyfile(DATA_DIR / source, OUT_DIR / copy_name)
+        shutil.copyfile(data_dir / source, out_dir / copy_name)
 
-    lines = [f"{sha256(DATA_DIR / name)}  data/processed/google_subset_v1/{name}" for name in CHECKSUMMED_ARTIFACTS]
-    (OUT_DIR / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    lines = [f"{sha256(data_dir / name)}  data/processed/google_subset_v1/{name}" for name in CHECKSUMMED_ARTIFACTS]
+    (out_dir / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     print(audit.to_string(index=False))
     print(json.dumps(selected, indent=2))

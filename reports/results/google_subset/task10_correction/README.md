@@ -19,7 +19,13 @@
 | `target_policy_version` | `next_distinct_full_workload_occurrence_v3` | `next_distinct_full_workload_occurrence_v4_split_isolated` |
 | Training targets in later splits (decision D-1) | Kept in the artifact; N05 excluded them from training with its label-period rule | Null in the artifact; the N05 rule is kept as a second guard |
 
-Files changed: `pipelines/google_subset/04_splitAndBaselines.ipynb` (code cells 16, 25, 26, 45, 48, 51; markdown cells 0, 21, 24, 52), `pipelines/google_subset/05_evaluateRecommendations.ipynb` (markdown cells 9, 24, 26 and 27 only; no code change), and `tests/test_google_canonical_contract.py`. No shared module, schema, adapter, evaluator, target builder or Alibaba/Azure file changed.
+Files changed: `pipelines/google_subset/04_splitAndBaselines.ipynb` (code cells 16, 25, 26, 45, 48, 51; markdown cells 0, 21, 24, 52), `pipelines/google_subset/05_evaluateRecommendations.ipynb` (markdown cells 4, 9, 24, 26, 27 and 36; code cells 1, 5, 30, 33 and 35 only record and check the SHA-256 of the Notebook 04 files it reads, with no change to any model, prediction or table), `tests/test_google_canonical_contract.py` and `tests/test_google_task10_split_isolation.py`. The other changed files:
+- this folder;
+- the superseded notes in `reports/results/README.md` and the two Google results documents;
+- `docs/planning/github_issues/task10_google_subset_corrections_and_rerun.md` and `current_status.md` (D-1 and the checklist);
+- three receipt files of the Task 12 bundle `reports/results/cross_dataset_final/` (`artifact_manifest.json`, `report_provenance.json` and `report_sources.csv`). They were regenerated because the bundle pins the Task 10 doc by checksum (section 8).
+
+No shared module, schema, adapter, evaluator, target builder or Alibaba/Azure file changed.
 
 Unchanged by the correction, and checked:
 
@@ -142,7 +148,7 @@ The earlier files are kept unchanged as the record of the 29 Oct run. The cross-
   - Its markdown cells 0, 14 and 20 and its manifest `status_reason` still say targets are built before splitting. The second PR must update them.
 - The Google capability profile (`target_split_isolation = False` in `src/canonical/schema.py` and `config/dataset_capabilities.json`) is decision D-2, a separate one-line issue.
 - Findings F7 (abnormal records) and F8 (repeated multi-machine rows) are decision D-4 and were not changed. F2, F11 and F12 were not changed either.
-- The project report chapters and the planning documents still quote the earlier Google numbers.
+- The project report chapters still quote the earlier Google numbers. Some planning documents still describe the earlier pipeline as current; for example, `docs/planning/github_issues/task14_google_evaluation_followups.md` describes targets built before splitting and 329 validation occurrences. The Task 12 Google decision (`decision_pending`), the Task 15 UI bundle and the report follow `docs/planning/github_issues/task10_downstream_updates.md` once D-3 is decided.
 
 ## 8. Additional checks
 
@@ -160,3 +166,18 @@ The earlier files are kept unchanged as the record of the 29 Oct run. The cross-
   Any disagreement stops the script. `tests/test_google_task10_split_isolation.py` checks that it rejects swapped reasons, a restored cross-split target, a dropped same-split target, a changed target value and an unknown reason.
 - **Tests without local data.** `tests/test_google_task10_split_isolation.py` runs the Notebook 04 target-construction cells on a small made-up table. The table covers all three splits, missing CPU and memory targets, and both null reasons, and the test checks that non-target columns are unchanged.
 - **Older local artifacts.** On local Google files made before Task 10, the split-isolation tests in `tests/test_google_canonical_contract.py` skip with the reason ("local Google artifacts predate Task 10; rerun Notebooks 04 and 05") instead of failing.
+- **Notebook 05 is bound to the Notebook 04 files it used (PR #132 review).** Notebook 05 reads each Notebook 04 file once as raw bytes and records the SHA-256 of those bytes in `ml_metadata.json` (`input_artifact_sha256`). This covers `train_occurrences.parquet`, `val_occurrences.parquet`, `test_occurrences.parquet`, `metadata.json` and `baseline_validation_comparison.csv`.
+
+  Before computing or writing anything, `make_task10_comparison.py` checks that:
+  - every recorded hash matches the current file;
+  - the Notebook 05 validation count equals the Notebook 04 population (225);
+  - the Notebook 05 baseline and `min_runs` equal those of Notebook 04;
+  - every row of `ml_validation_model_comparison.csv` uses 225 validation rows;
+  - `val_ml_predictions.parquet` covers exactly the Notebook 04 validation population.
+
+  Any mismatch stops the script with nothing written.
+  - The tests cover an earlier 329-row Notebook 05 table, missing hashes, a changed Notebook 04 file (each of the five), a mismatched validation count, a different baseline choice and wrong validation predictions.
+  - Adding the hashes changed only `ml_metadata.json`, by the one new field. The rerun left the locked models, predictions and tables byte-identical, and two runs gave the same bytes.
+- **D-1 approved and recorded.** The team approved D-1 on 2026-12-03. It is recorded in `docs/planning/github_issues/task10_google_subset_corrections_and_rerun.md` (Decisions Recorded) and `docs/planning/github_issues/current_status.md`.
+  - The Task 12 bundle `reports/results/cross_dataset_final/` pins that Task 10 doc by checksum, so it was regenerated in the locked environment.
+  - Compared with the committed bundle, only the doc's checksum, the receipt checksums that depend on it and the recorded Python patch version (3.12.13 → 3.12.15) changed. `--validate-bundle` passes.

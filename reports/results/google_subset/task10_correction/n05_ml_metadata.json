@@ -12,6 +12,13 @@
     "n04_metadata": "metadata.json",
     "n04_validation_comparison": "baseline_validation_comparison.csv"
   },
+  "input_artifact_sha256": {
+    "baseline_validation_comparison.csv": "d7239c514c37b0b4b67ff75dba072f7cd5defbf22793bb8c1cfae91a0ca24fa2",
+    "metadata.json": "7d54819067f9477f048ec8e6a83186fc9e23fe07c830d1b6699bca8a73d951b6",
+    "test_occurrences.parquet": "13da41b3b137b04d2c13f570c674f49af155b03f77bb1ab5963520991335f507",
+    "train_occurrences.parquet": "26ac2baad3984544dd1e096499d5da635330e50b9cf469babbd2e34d2c5722b6",
+    "val_occurrences.parquet": "f2712c9f480f4540690dd90ce7c9dff2e01f3d593502fd5ba826ec5752f62d57"
+  },
   "n04_selected_baseline_policy": "P99",
   "baseline_min_runs": 1,
   "hybrid_safeguard_input": "p95_* = rec_*_p95 from N04 at baseline_min_runs",
