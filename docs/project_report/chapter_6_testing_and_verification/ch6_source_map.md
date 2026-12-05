@@ -83,9 +83,9 @@ Describe source audits, identity/row reconciliation, semantic schema validation,
 
 ## 6.2 Temporal Leakage and Split Integrity
 
-### 1. Implementation status: Partial
+### 1. Implementation status: Complete for target isolation; Google capability profile pending (D-2)
 
-Chronological splits, point-in-time histories, feature restrictions, and final-test gates exist. Alibaba successor targets are split-isolated. Google validation targets cross into the test period, so strict test-period isolation cannot be claimed.
+Chronological splits, point-in-time histories, feature restrictions, and final-test gates exist. Successor targets are split-isolated on both datasets: on Alibaba since the target builder was written, on Google since the Task 10 correction (#115), which the corrected final test (5 Dec 2026, `450b5b6`) uses. The Google capability profile still records `target_split_isolation: false`; updating it is decision D-2, a separate issue.
 
 ### 2. Verified implementation details
 
@@ -93,8 +93,8 @@ Chronological splits, point-in-time histories, feature restrictions, and final-t
 - Google histories require both predecessor start strictly earlier than current start and predecessor completion at or before current start. Simultaneous starts are combined into the occurrence modeling unit and cannot enter each other's histories.
 - Alibaba histories follow deterministic recurrence/start/occurrence/role ordering. A heap releases only predecessors completed by the current submission time. The current row is yielded before insertion. A previously ordered zero-duration tied run can contribute to a later tied row; an overlapping unfinished run cannot. Histories may use eligible completed predecessors from earlier or current splits, independently for CPU and memory.
 - Alibaba targets use the immediate eligible successor without skipping a successor whose resource is missing. Cross-split successors receive `next_occurrence_in_other_split` and null targets. Excluded rows receive no derived split/target values.
-- Google builds global next-occurrence targets before assigning occurrence rows to splits. Its capability profile deliberately has `target_split_isolation: false`. Feature/label separation does not remove test-period outcomes already attached to validation rows.
-- Google ML training uses target-start-time cutoffs, purged expanding time folds, and a feature manifest. The refit also applies a target-start cutoff. These controls do not repair test-period validation labels, and target-start cutoffs do not prove that a target execution's complete measurement was available by that cutoff.
+- Google Notebook 04 assigns occurrence rows to splits and then builds next-occurrence targets inside each split; a successor in a later split gives a null target with `target_null_reason = next_occurrence_in_other_split` (`metadata.json` records `target_split_isolation: true`). The 29 Oct run built global targets before splitting (see 4. below).
+- Google ML training uses target-start-time cutoffs, purged expanding time folds, and a feature manifest. The refit also applies a target-start cutoff, kept as a second guard after the Task 10 correction. Target-start cutoffs do not prove that a target execution's complete measurement was available by that cutoff.
 - Alibaba baseline generation locks validation selection before reading an allow-list of test feature/request columns. Its ML selection runner never opens the test table. Final scoring verifies the lock before target access and logs an attempt before loading test rows.
 
 ### 3. Supporting file paths and functions
@@ -129,7 +129,7 @@ Google forbids equal-start histories; Alibaba permits deterministic completed ze
 
 ### 6. Missing evidence or unresolved issues
 
-The Google validation set contains test-period labels used in validation comparisons and model selection. Describe this as a test-period target leakage/test-isolation limitation, even though training features exclude future outcomes and the final scoring operation is gated. The preliminary 225-row sensitivity reports impact; it is not a replacement selection run, a repaired split, or proof of an uncontaminated final holdout. Training-label cutoffs based on target start also leave label-completion availability unverified.
+Google test-period validation labels were removed by the Task 10 correction; the corrected validation set (225 occurrences) has 0 test-period targets, and the selection was rerun on it without change. The 29 Oct run, whose validation set contained 104 test-period labels, is kept as the superseded record. The Google capability profile still records `target_split_isolation: false` (D-2). Training-label cutoffs based on target start leave label-completion availability unverified.
 
 ### 7. Recommended content for the final report
 
@@ -139,7 +139,7 @@ Explain split checks separately from history eligibility, target isolation, mode
 
 ### 1. Implementation status: Partial
 
-Baseline, model, Hybrid, selection, refit, and final-scoring implementations and saved results exist for both datasets. Strict Google test isolation remains incomplete (6.2). Frozen Google inputs match their manifest hashes (6.3.6); models were not retrained in this review.
+Baseline, model, Hybrid, selection, refit, and final-scoring implementations and saved results exist for both datasets. Google targets are split-isolated since the Task 10 correction (6.2). Frozen Google inputs match their manifest hashes (6.3.6); models were not retrained in this review.
 
 ### 2. Verified implementation details
 
@@ -182,11 +182,11 @@ Google and Alibaba use different validation objectives, candidate procedures, ta
 
 Google artifact authentication: SHA-256 of every input listed in `reports/results/google_subset/task10_final_test/decision_manifest.json` (`input_sha256`, 13 entries: the ten `data/processed/google_subset_v1/` files including both locked random forests, plus `src/evaluation/evaluator.py`, `src/evaluation/metrics.py` and `src/policies/hybrid.py`) was checked by Notebook 06's final-test gate before scoring on 5 Dec 2026: **all 13 match**. The manifest itself hashes to `adecf928…05d62`, the digest recorded in `final_test_run_metadata.json` (run 5 Dec 2026, 259 of 731 test occurrences evaluated). The Notebook 04 and 05 inputs match `reports/results/google_subset/task10_correction/SHA256SUMS` except `ml_metadata.json` (Python patch version) and one non-selected XGBoost metric (~1e-12), as `reports/results/google_subset/task10_final_test/README.md` §4 records. The 29 Oct manifest (`0669ca5c…fa775`) and its inputs are the superseded record.
 
-The Google validation target leakage remains a model-selection limitation (6.2). Older notebooks under `notebooks/GoogleCluster2019/` and `notebooks/subset/` are preliminary/historical experiments, not substitutes for current pipeline validation. Alibaba Task 8 remains planned; no new training or fresh-environment reproduction was performed. The test suite was run (inventory above).
+The Google validation target leakage of the 29 Oct run was removed by the Task 10 correction; validation-only selection on the corrected 225 occurrences chose the same decisions (6.2). Older notebooks under `notebooks/GoogleCluster2019/` and `notebooks/subset/` are preliminary/historical experiments, not substitutes for current pipeline validation. Alibaba Task 8 remains planned; no new training or fresh-environment reproduction was performed. The test suite was run (inventory above).
 
 ### 7. Recommended content for the final report
 
-Explain validation-only selection as implemented, distinguish candidate tuning from selected-model refit and final scoring, and disclose the Google test-period selection limitation. Describe the two Hybrid safeguards explicitly. Use saved final tables as recorded outcomes with provenance qualifications; reserve comparative interpretation for Chapter 7. State that the frozen Google inputs match their manifest hashes; do not state that Task 8 verification was completed.
+Explain validation-only selection as implemented, distinguish candidate tuning from selected-model refit and final scoring, and describe the Google selection as rerun on split-isolated validation targets (Task 10) with unchanged decisions. Describe the two Hybrid safeguards explicitly. Use saved final tables as recorded outcomes with provenance qualifications; reserve comparative interpretation for Chapter 7. State that the frozen Google inputs match their manifest hashes; do not state that Task 8 verification was completed.
 
 ## 6.4 Replay Evaluation Metrics
 

@@ -601,10 +601,10 @@ TraceAdvisor's question, how much to request for the next run of a recurring job
 
 | Dataset | Location | Status |
 |---|---|---|
-| Google subset | `reports/results/google_subset/` (`googlepipeline_finalrun.md`, `tables/`, decision manifest) | Final, including the one-time test |
+| Google subset | `reports/results/google_subset/task10_final_test/` (corrected final test, decision manifest, run record); `task10_correction/` (target correction and audit); the 29 Oct run in `googlepipeline_finalrun.md` and `tables/` is superseded | Final, including the one-time test (rerun after the Task 10 target correction) |
 | Alibaba GPU 2020 | `reports/results/alibaba_gpu_2020/` (`alibaba_gpu_2020_results_and_analysis.md`, `alibaba_gpu_2020_results_tasks1_6.md`, per-stage outputs) | Final, including the one-time test |
 
-**Google final test (259 occurrences):** Hybrid has the lowest any-resource violation rate (12.36%) and memory violation rate (7.72%), at P95's waste. P99 has the lowest CPU violation rate (9.27%). Request violates on 54.47% of occurrences. ML alone wastes the least but violates on 32.82%.
+**Google final test (259 occurrences, split-isolated targets):** Hybrid has the lowest any-resource violation rate (11.58%) and memory violation rate (6.95%), at P95's waste. P99 has the lowest CPU violation rate (9.27%). Request violates on 54.47% of occurrences. ML alone wastes the least but violates on 30.12%.
 
 **Alibaba final test (44,053 rows):** Hybrid (`max(ML, P99 at min_runs = 10)`) has the lowest violation rate on both resources: 3.15% memory and 3.77% CPU, against 3.44% and 6.45% for P99, at almost the same memory waste (8.71 GB against 8.67 GB). Request ties on memory violations (3.16%) with 22.31 GB waste. ML alone wastes the least (1.33 GB) but violates on 44.77% of memory targets.
 

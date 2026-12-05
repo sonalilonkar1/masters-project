@@ -20,7 +20,7 @@
 |---|---|---|---|---|
 | Task 8: Alibaba GPU 2020 final verification | #113 | P1 | **PR #121 merged 2026-11-16.** `main` now holds the Nov 15 run (`4fdc7e96…`), which re-ran Tasks 4–7 and the final test in a different environment and replaced the Oct 30 results and run log | Follow-ups: record the rerun, update the report's Alibaba ML/Hybrid numbers, check the environment against the lock file; close #113 (table 4.1) |
 | Task 8 follow-up: share the Nov 15 Alibaba run artifacts | #130 | P1 | **Done** (2026-11-16): uploaded to Drive `CMPE 295A_B/alibaba_gpu_v2020_run_4fdc7e96/`; 31/31 checksums matched on the uploader's machine and again on a second machine | Close #130 |
-| Task 12: final cross-dataset reporting | #117 (open) | P1 | **PR 1 (#123) and PR 2 (#129) merged**; final bundle in `reports/results/cross_dataset_final/` is `DECISION_PENDING` | Google, Azure and Alibaba 2018 decisions; Task 10 before/after comparison (table 4.2) |
+| Task 12: final cross-dataset reporting | #117 (open) | P1 | **PR 1 (#123) and PR 2 (#129) merged**; final bundle in `reports/results/cross_dataset_final/` is `DECISION_PENDING` | Azure and Alibaba 2018 decisions. Google is `documented_outcome` / `corrected_final_test` on `task10-path-a-google-final-test` (D-3), with the Task 10 before/after comparison |
 | Task 15: recommendation backend (UI export and read-only API) | #120 | P1 | **Done on `feature/task15-backend`** (2026-11-16); verified bundle from the Nov 15 run in `reports/results/ui/` | Merge PR #131; close #120 (table 4.3) |
 | Task 16: recommendation web UI | *new; file the issue* | P1 | **Not started**; split from Task 15 | Framework choice, views, tests, report Figures 8.1 and 8.2 (table 4.4) |
 | Task 10: Google subset corrections and rerun | #115 | P3 | **PR 1 (#132) merged** (D-1 approved 2026-12-03). **D-3 approved 2026-12-05**: corrected Google final test and Task 12 update on `task10-path-a-google-final-test` | Task 15 and 16 updates and the report, per [task10_downstream_updates.md](task10_downstream_updates.md) Path A (table 4.6) |
@@ -33,7 +33,7 @@
 
 | Item | Reason |
 |---|---|
-| #75 N06: Google Hybrid and final comparison (P0) | Notebook PR #88 merged and the Google results are in Chapter 7; a corrected rerun belongs to Task 10 |
+| #75 N06: Google Hybrid and final comparison (P0) | Notebook PR #88 merged; the corrected rerun (Task 10, D-3) is on `task10-path-a-google-final-test` and its results are in Chapter 7 |
 | #67 Issue 5: common recommendation output interface (P0) | Opened before the 295B scope reset; superseded by the Task 15 UI bundle format (design plan §6) |
 | `pr70_schema_followup_review.md` | Review notes for #80, which is closed; the file can be removed |
 
@@ -63,9 +63,11 @@ PR #129 merged on 2026-11-18 (`a4db373`). It adds the separate
 conclusions and reporting-only reproduction instructions.
 This status file is no longer pinned as Task 12 evidence (it changes with every
 update); the bundle was regenerated in PR #131 with only checksum changes.
-Google retention, Azure go/stop and Alibaba 2018 outcomes remain `decision_pending`.
-Issue #117 remains open while those decisions and the Task 10 before/after
-comparison await evidence.
+Google is now `documented_outcome` with outcome `corrected_final_test` (Task 10,
+D-3; on `task10-path-a-google-final-test`). Azure go/stop and Alibaba 2018
+outcomes remain `decision_pending`, so the bundle stays `DECISION_PENDING` and
+issue #117 remains open for those two decisions. The Google capability profile
+(`target_split_isolation`, decision D-2) is a separate issue.
 Task 8 history/environment repairs and manuscript updates remain separate work.
 
 
@@ -114,7 +116,7 @@ Task 8 history/environment repairs and manuscript updates remain separate work.
 
 | # | Item | Status | Note |
 |---|---|---|---|
-| 1 | Cross-split Google targets | **Remaining** | Carried out by Task 10, or a recorded decision not to run it |
+| 1 | Cross-split Google targets | **Done by Task 10** | Split-isolated targets (PR #132) and the corrected final test (D-3) |
 | 2 | Bootstrap confidence intervals for the Google and Alibaba test tables | **Remaining** | From local row-level outputs; no new decisions |
 | 3 | Optional: rerun Google on a larger ClusterData 2019 sample | **Remaining (optional)** | |
 | 4 | Feature importance (permutation; impurity for Google random forests) on training rows only | **Remaining** | Alibaba model binaries come from the local `data/processed/` lock |
