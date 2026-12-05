@@ -9,7 +9,7 @@
       "cpu": "random_forest",
       "memory": "random_forest"
     },
-    "source": "reports/results/google_subset/decision_manifest.json"
+    "source": "reports/results/google_subset/task10_final_test/decision_manifest.json"
   },
   "alibaba_gpu_v2020": {
     "min_runs": 10,
