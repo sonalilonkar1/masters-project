@@ -6,7 +6,7 @@
 - Datasets: Google ClusterData 2019 (Kaggle subset) and Alibaba GPU 2020. Alibaba 2018 is not in the report.
 - The old report draft and `REPORT_TRACEABILITY.md` are not sources.
 - Line numbers are from `docs/issue-17-final-report` at `6b6d0b0`.
-- Task 13 (Google thin adapter) is written as complete from its issue text and the system guide; paths marked *(planned)* come from that issue. Task 7 (Alibaba ML, Hybrid, final test) is merged (PRs #98, #102) and run (30 Oct 2026); its sources are the code and `reports/results/alibaba_gpu_2020/`.
+- Task 13 (Google thin adapter) is written as complete from its issue text and the system guide. Task 7 (Alibaba ML, Hybrid, final test) is merged (PRs #98, #102) and run (30 Oct 2026); its sources are the code and `reports/results/alibaba_gpu_2020/`.
 
 ---
 
@@ -41,7 +41,7 @@
 | Code: adapter framework | `src/adapters/base.py` — `AdapterResult` (L40), `BaseDatasetAdapter` (L119), `adapt` (L153), `prepare_sources` (L191), `map_prepared_sources` (L201), `adapt_sources` (L413) |
 | Code: shared checks | `src/adapters/validation.py` — `validate_adapter_output` (L189), `validate_rejected_output` (L283), `validate_role_instance_linkage` (L402) |
 | Code: Alibaba adapter | `src/adapters/alibaba_gpu_2020.py` — `AlibabaGPU2020Adapter` (L1089) |
-| Code: Google adapter | `src/adapters/google_subset.py` — `GoogleSubsetAdapter`, `attach_google_precomputed_targets` *(planned)*; `tests/test_google_subset_adapter.py` *(planned)*, `tests/test_google_canonical_contract.py` |
+| Code: Google adapter | `src/adapters/google_subset.py` — `GoogleSubsetAdapter`, `attach_google_precomputed_targets`; `tests/test_google_subset_adapter.py`, `tests/test_google_canonical_contract.py` |
 | Google adapter design | `docs/planning/github_issues/task13_google_subset_thin_adapter.md`; system guide §6.6 |
 | Design docs | `docs/design/canonical_workload_schema.md`, `docs/design/adapter_framework.md`, `docs/design/alibaba_gpu_2020_adapter_design.md`, `docs/design/alibaba_gpu_2020_output_contract.md` |
 | Results | `docs/data/alibaba_gpu_2020_adapter_results.md` (counts: 1,254,108 role occurrences, 461,900 eligible, 7,410,783 instances, 121,824 rejected) |
@@ -102,7 +102,7 @@
 
 ### 2.2.6 Artifact Repository and Presentation Layer
 
-**What the section says:** every stage writes files with checksums and metadata (input hashes, code commit, library versions), built in staging and published only after checks; a decision manifest is locked before the one-time final test; final results go to `reports/results/<dataset>/`. The presentation layer (developer dashboard) is planned, not built.
+**What the section says:** every stage writes files with checksums and metadata (input hashes, code commit, library versions), built in staging and published only after checks; a decision manifest is locked before the one-time final test; final results go to `reports/results/<dataset>/`. The presentation layer is implemented as the read-only Task 15 API plus the Task 16 web frontend over the verified UI bundle.
 
 | Kind | Source |
 |---|---|
