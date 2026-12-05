@@ -134,6 +134,17 @@ function isDataInteractionAllowed() {
   return state.initializationReady && !state.apiUnavailable && state.health?.status === "ok";
 }
 
+function updateWorkloadControls() {
+  const allowed = isDataInteractionAllowed();
+  el("workload-list")?.querySelectorAll("[data-workload]").forEach((button) => {
+    button.disabled = !allowed;
+  });
+  const previous = el("workload-prev");
+  const next = el("workload-next");
+  if (previous) previous.disabled = !allowed || state.workloadLoading || state.workloadOffset <= 0;
+  if (next) next.disabled = !allowed || state.workloadLoading || state.workloadOffset + state.workloadLimit >= state.workloadTotal;
+}
+
 function isCurrentAboutRequest(request, generation, datasetId, selection = state.selectionSequence) {
   return isCurrentRequest(request)
     && state.appGeneration === generation
@@ -203,8 +214,7 @@ function setDataControlsEnabled(enabled) {
     if (node) node.disabled = !allowed;
   }
   el("risk-controls")?.querySelectorAll("button").forEach((button) => { button.disabled = !allowed; });
-  el("workload-prev").disabled = !allowed || state.workloadLoading || state.workloadOffset <= 0;
-  el("workload-next").disabled = !allowed || state.workloadLoading || state.workloadOffset + state.workloadLimit >= state.workloadTotal;
+  updateWorkloadControls();
 }
 
 function clearInvalidDataViews(message = "Recommendations are unavailable until the bundle health check succeeds.") {
@@ -352,8 +362,8 @@ async function loadWorkloads() {
       state.workloadLoading = false;
       setLoading("choose", false);
       const total = state.workloadTotal;
-      el("workload-prev").disabled = state.workloadOffset <= 0;
-      el("workload-next").disabled = state.workloadOffset + state.workloadLimit >= total;
+      state.workloadTotal = total;
+      updateWorkloadControls();
     }
   }
 }
@@ -388,8 +398,7 @@ function renderWorkloads(body, originDatasetId = state.datasetId) {
   const start = total ? body.offset + 1 : 0;
   const end = Math.min(body.offset + body.limit, total);
   el("workload-page").textContent = `${formatCount(start)}–${formatCount(end)} of ${formatCount(total)}`;
-  el("workload-prev").disabled = !controlsEnabled || state.workloadLoading || body.offset <= 0;
-  el("workload-next").disabled = !controlsEnabled || state.workloadLoading || body.offset + body.limit >= total;
+  updateWorkloadControls();
 }
 
 async function selectDataset(datasetId) {

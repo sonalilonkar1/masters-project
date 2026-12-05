@@ -189,6 +189,8 @@ def test_frontend_contains_request_ownership_and_health_gating_regressions():
     assert 'beginRequest("about"' in script
     assert "cancelQueuedSearch" in script
     assert "isDataInteractionAllowed" in script
+    assert "updateWorkloadControls" in script
+    assert "button.disabled = !allowed" in script
     assert "setLoading(\"policies\", false)" in script
     assert "about-content" in script
     assert "generation !== state.appGeneration" in script
