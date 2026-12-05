@@ -58,7 +58,7 @@ Findings from `docs/data/google_subset_pipeline_analysis.md`:
 
 ## Dependencies
 
-- Team approval of the target-isolation rule (Decision D-1).
+- Team approval of the target-isolation rule (Decision D-1). **Approved 2026-12-03** (see Decisions Recorded).
 - Technically independent of Tasks 1–9, but scheduled after Task 8, so it does not take capacity from the Alibaba GPU 2020 path.
 - Task 5 merged (the evaluator Notebook 04 calls).
 
@@ -73,46 +73,48 @@ Findings from `docs/data/google_subset_pipeline_analysis.md`:
 
 ## Detailed Implementation Tasks
 
+*Status 2026-12-03: sections 1–5 and 7 and the required tests are done in PR #132 (Task 10 PR 1). Section 6 is done except the report and downstream updates. Section 8 (Notebook 06, decision D-3) is open.*
+
 ### 1. Target and Split Correction
 
-- [ ] Assign splits first using the existing frozen chronological 70/15/15 boundaries (`chronological_split`, unchanged).
-- [ ] Build next-occurrence targets after split assignment. A validation or test target whose next occurrence is in another split becomes unavailable (null), with its reason recorded in metadata.
-- [ ] Decide and record how training targets in later splits are handled (Decision D-1).
-- [ ] Fix the contradictory markdown (F5) so the notebook text matches the code.
+- [x] Assign splits first using the existing frozen chronological 70/15/15 boundaries (`chronological_split`, unchanged).
+- [x] Build next-occurrence targets after split assignment. A validation or test target whose next occurrence is in another split becomes unavailable (null), with its reason recorded in metadata.
+- [x] Decide and record how training targets in later splits are handled (Decision D-1).
+- [x] Fix the contradictory markdown (F5) so the notebook text matches the code.
 
 ### 2. Leakage-Safe Selection
 
-- [ ] Freeze the common validation population after the correction.
-- [ ] Rerun Request, Mean, P90, P95 and P99 for `min_runs` in `[1, 3, 5, 10]` with the existing evaluator.
-- [ ] Select the baseline and `min_runs` on validation only, with the existing Notebook 04 sort order.
+- [x] Freeze the common validation population after the correction.
+- [x] Rerun Request, Mean, P90, P95 and P99 for `min_runs` in `[1, 3, 5, 10]` with the existing evaluator.
+- [x] Select the baseline and `min_runs` on validation only, with the existing Notebook 04 sort order.
 
 ### 3. Resource Fields and Missing Values
 
-- [ ] Confirm the evaluator actuals are the next-occurrence target columns, not current-occurrence peaks.
-- [ ] Confirm the full-workload occurrence resource fields are used (`occurrence_peak_cpu_ncu`, `occurrence_peak_memory_normalized`, `occurrence_requested_cpu_ncu`, `occurrence_requested_memory_normalized`).
-- [ ] Keep missing memory as NaN; never fill it.
+- [x] Confirm the evaluator actuals are the next-occurrence target columns, not current-occurrence peaks.
+- [x] Confirm the full-workload occurrence resource fields are used (`occurrence_peak_cpu_ncu`, `occurrence_peak_memory_normalized`, `occurrence_requested_cpu_ncu`, `occurrence_requested_memory_normalized`).
+- [x] Keep missing memory as NaN; never fill it.
 
 ### 4. Chronological Split Integrity
 
-- [ ] No occurrence crosses a split boundary.
-- [ ] Split boundaries and row counts are unchanged by the correction.
+- [x] No occurrence crosses a split boundary.
+- [x] Split boundaries and row counts are unchanged by the correction.
 
 ### 5. Artifacts and Metadata
 
-- [ ] Regenerate the Google artifacts in `data/processed/google_subset_v1/` and `metadata.json`, after backing up the earlier versions for the comparison.
-- [ ] Record `target_split_isolation` in the Google metadata.
-- [ ] Verify the saved artifacts reload with the expected row counts and columns (N04 cell 51 checks).
+- [x] Regenerate the Google artifacts in `data/processed/google_subset_v1/` and `metadata.json`, after backing up the earlier versions for the comparison.
+- [x] Record `target_split_isolation` in the Google metadata.
+- [x] Verify the saved artifacts reload with the expected row counts and columns (N04 cell 51 checks).
 
 ### 6. Comparison and Leakage Audit
 
-- [ ] Before/after table: selected policy and `min_runs`, validation population size, and CPU, memory and any-resource violation.
-- [ ] Changed-row counts: targets nulled per split, rows leaving the validation population.
-- [ ] Mark earlier Google numbers as superseded.
+- [x] Before/after table: selected policy and `min_runs`, validation population size, and CPU, memory and any-resource violation.
+- [x] Changed-row counts: targets nulled per split, rows leaving the validation population.
+- [ ] Mark earlier Google numbers as superseded. *In part (PR #132): the Google results files carry a superseded note and `reports/results/google_subset/task10_correction/` holds the corrected numbers; the report chapters and downstream bundles follow `task10_downstream_updates.md`.*
 
 ### 7. Test Reconciliation
 
-- [ ] Update `test_google_target_nulls_match_global_final_occurrences` to match the corrected targets: after the correction, validation and test targets whose next occurrence lies in another split are also null.
-- [ ] Rerun Notebook 05 on the regenerated Notebook 04 artifacts, because its locked models and test predictions are built from them.
+- [x] Update `test_google_target_nulls_match_global_final_occurrences` to match the corrected targets: after the correction, validation and test targets whose next occurrence lies in another split are also null.
+- [x] Rerun Notebook 05 on the regenerated Notebook 04 artifacts, because its locked models and test predictions are built from them.
 
 ### 8. Google Final Evaluation (Decision D-3)
 
@@ -120,12 +122,12 @@ Findings from `docs/data/google_subset_pipeline_analysis.md`:
 
 ## Required Tests
 
-- [ ] No validation or test target comes from another split.
-- [ ] Every target points to a strictly later occurrence in the same `recurrence_key`.
-- [ ] Missing memory stays NaN in targets and recommendations.
-- [ ] `chronological_split` output for Google is unchanged.
-- [ ] The full suite passes with no failures, including the updated `test_google_target_nulls_match_global_final_occurrences`.
-- [ ] Regression: all tests unrelated to the corrected behavior pass unchanged.
+- [x] No validation or test target comes from another split.
+- [x] Every target points to a strictly later occurrence in the same `recurrence_key`.
+- [x] Missing memory stays NaN in targets and recommendations.
+- [x] `chronological_split` output for Google is unchanged.
+- [x] The full suite passes with no failures, including the updated `test_google_target_nulls_match_global_final_occurrences`.
+- [x] Regression: all tests unrelated to the corrected behavior pass unchanged.
 
 ## Acceptance Criteria
 
@@ -153,11 +155,16 @@ Findings from `docs/data/google_subset_pipeline_analysis.md`:
 - No change to `src/canonical/schema.py`, `config/dataset_capabilities.json`, the adapter framework or shared modules in this task.
 - A Google profile value change goes through a separate approved issue.
 
+## Decisions Recorded
+
+| ID | Decision | Outcome | Approval |
+|---|---|---|---|
+| D-1 | Target-isolation rule for Google | **Approved.** Split isolation applies to train, validation and test. A target whose next occurrence lies in another split is null (`target_null_reason = "next_occurrence_in_other_split"`). For training rows this means that a target whose true next occurrence lies in the validation or test period is null, so no model learns from a later-period label. This also removes those labels from the locked train + validation refit (210 CPU and 208 memory rows). | Approved by the project team on 2026-12-03; recorded by Shivani Jariwala (task owner) in PR #132 |
+
 ## Unresolved Decisions
 
 | ID | Decision | Recommendation |
 |---|---|---|
-| D-1 | Target-isolation rule for Google | Adopt split isolation for validation and test targets; for train, null targets in later splits so models trained later never learn from them |
 | D-2 | Google profile `target_split_isolation` value | Raise a one-line separate issue to set it to `true` once the correction merges, so the profile matches the artifacts |
 | D-3 | Google final evaluation (Notebook 06) | Include it as a second PR, because Task 12 needs leakage-safe Google final-test results |
 | D-4 | F7 and F8 | Raise as separate decisions; not part of this task |
