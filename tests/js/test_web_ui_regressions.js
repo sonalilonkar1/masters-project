@@ -12,6 +12,20 @@ assert.equal(ui.isCurrentRequest(second), true);
 ui.invalidateRequest("recommendation");
 assert.equal(ui.isCurrentRequest(second), false);
 
+// Request IDs must remain unique after invalidation, even when the user returns
+// to the same dataset/workload/risk selection.
+const oldRestrictive = ui.beginRequest("recommendation", "google::w1::restrictive");
+ui.invalidateRequest("recommendation");
+const currentRestrictive = ui.beginRequest("recommendation", "google::w1::restrictive");
+assert.notEqual(oldRestrictive.id, currentRestrictive.id);
+assert.equal(ui.isCurrentRequest(oldRestrictive), false);
+assert.equal(ui.isCurrentRequest(currentRestrictive), true);
+
+// Workload-row callbacks are bound to the dataset that produced them.
+ui.state.datasetId = "alibaba";
+assert.equal(ui.isWorkloadFromCurrentDataset("google"), false);
+assert.equal(ui.isWorkloadFromCurrentDataset("alibaba"), true);
+
 // Hybrid fallback wording must describe the safeguard, not claim the final value equals request.
 const hybridMessage = ui.basisMessage(
   { request: 14.65, basis: { type: "request_fallback", history_run_count: 3 } },
@@ -47,5 +61,14 @@ assert.equal(ui.lastPageOffset(400, 200), 200);
 const longId = "x".repeat(100);
 assert.equal(ui.shortWorkloadName(longId, 10), "xxxxxxxxxx…");
 assert.equal(longId.length, 100);
+
+// Readable percentages may be rounded in the UI, but tooltips retain the API value.
+assert.equal(ui.rawPct(3.1643701904524097), "3.1643701904524097%");
+assert.equal(ui.rawPct(null), "not available");
+
+const unavailable = new Error("The TraceAdvisor API is unreachable.");
+unavailable.apiUnavailable = true;
+assert.equal(ui.isApiUnavailable(unavailable), true);
+assert.equal(ui.isApiUnavailable(new Error("HTTP 500")), false);
 
 console.log("Task 16 frontend regression checks passed");

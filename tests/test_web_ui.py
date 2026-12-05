@@ -177,6 +177,10 @@ def test_frontend_contains_request_ownership_and_health_gating_regressions():
     assert "setDataControlsEnabled(false)" in script
     assert 'id="startup-banner"' in html
     assert 'id="retry-startup"' in html
+    assert "requestSequence" in script
+    assert "originDatasetId" in script
+    assert "handleRuntimeApiFailure" in script
+    assert "apiUnavailable" in script
 
 
 def test_frontend_compares_request_and_selected_policy_evidence():
@@ -187,6 +191,8 @@ def test_frontend_compares_request_and_selected_policy_evidence():
     assert "requestEvidenceMetric" in script
     assert "Valid violation rows" in script
     assert "Average waste (" in script
+    assert "rawPct" in script
+    assert 'title="${escapeHtml(rawPct' in script
 
 
 def test_frontend_contains_accessibility_overflow_and_pagination_fixes():
