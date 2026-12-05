@@ -71,4 +71,16 @@ unavailable.apiUnavailable = true;
 assert.equal(ui.isApiUnavailable(unavailable), true);
 assert.equal(ui.isApiUnavailable(new Error("HTTP 500")), false);
 
+// About requests are owned by both the application generation and dataset.
+ui.state.datasetId = "google";
+ui.state.appGeneration = 7;
+const aboutRequest = ui.beginRequest("about", "about::7::google");
+assert.equal(ui.isCurrentAboutRequest(aboutRequest, 7, "google"), true);
+assert.equal(ui.isCurrentAboutRequest(aboutRequest, 6, "google"), false);
+assert.equal(ui.isCurrentAboutRequest(aboutRequest, 7, "alibaba"), false);
+ui.state.apiUnavailable = true;
+assert.equal(ui.isCurrentAboutRequest(aboutRequest, 7, "google"), false);
+ui.state.apiUnavailable = false;
+ui.invalidateRequest("about");
+
 console.log("Task 16 frontend regression checks passed");

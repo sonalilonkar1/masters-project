@@ -17,6 +17,7 @@ const state = {
   policiesDatasetId: null,
   requests: new Map(),
   requestSequence: 0,
+  appGeneration: 0,
   apiUnavailable: false,
   workloadLoading: false,
 };
@@ -121,6 +122,13 @@ function invalidateDataRequests() {
   }
 }
 
+function isCurrentAboutRequest(request, generation, datasetId) {
+  return isCurrentRequest(request)
+    && state.appGeneration === generation
+    && state.datasetId === datasetId
+    && !state.apiUnavailable;
+}
+
 function isApiUnavailable(error) {
   return Boolean(error?.apiUnavailable);
 }
@@ -189,8 +197,15 @@ function clearInvalidDataViews(message = "Recommendations are unavailable until 
   state.workload = null;
   state.policies = null;
   state.policiesDatasetId = null;
+  state.workloadLoading = false;
+  state.workloadOffset = 0;
+  state.workloadTotal = 0;
+  setLoading("choose", false);
   el("workload-list").innerHTML = "";
   el("workload-count").textContent = "";
+  el("workload-page").textContent = "";
+  el("workload-prev").disabled = true;
+  el("workload-next").disabled = true;
   el("policies-content").innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
   clearWorkloadViews();
   renderSelectionSummary();
@@ -376,7 +391,7 @@ async function selectDataset(datasetId) {
   clearWorkloadViews();
   el("policies-content").innerHTML = "";
   await Promise.allSettled([loadWorkloads(), loadPolicies()]);
-  if (state.health?.status === "ok" && state.datasetId === datasetId) renderAbout();
+  if (state.health?.status === "ok" && state.datasetId === datasetId && !state.apiUnavailable) renderAbout();
 }
 
 async function selectWorkload(workload, originDatasetId = state.datasetId) {
@@ -814,29 +829,35 @@ function renderPolicies() {
   el("policies-content").innerHTML = cards.join("");
 }
 
-async function loadHybridRule(datasetId) {
+async function loadHybridRule(datasetId, request) {
   const params = new URLSearchParams({ has_history: "true", sort: "test_runs", limit: "1", offset: "0" });
-  let page = await fetchJson(`${API}/datasets/${encodeURIComponent(datasetId)}/workloads?${params}`);
+  let page = await fetchJson(`${API}/datasets/${encodeURIComponent(datasetId)}/workloads?${params}`, { request });
   if (!page.items.length) {
     params.delete("has_history");
-    page = await fetchJson(`${API}/datasets/${encodeURIComponent(datasetId)}/workloads?${params}`);
+    page = await fetchJson(`${API}/datasets/${encodeURIComponent(datasetId)}/workloads?${params}`, { request });
   }
   const workload = page.items[0];
   if (!workload) return null;
-  return fetchJson(`${API}/datasets/${encodeURIComponent(datasetId)}/workloads/${encodeURIComponent(workload.workload_id)}/recommendation?risk=restrictive`);
+  return fetchJson(`${API}/datasets/${encodeURIComponent(datasetId)}/workloads/${encodeURIComponent(workload.workload_id)}/recommendation?risk=restrictive`, { request });
 }
 
 async function renderAbout() {
-  if (!state.health || !state.datasets.length) return;
+  if (!state.health || !state.datasets.length || state.apiUnavailable) return;
+  const originDatasetId = state.datasetId;
+  const generation = state.appGeneration;
+  const request = beginRequest("about", `about::${generation}::${originDatasetId}`);
   const container = el("about-content");
   container.innerHTML = `<p class="muted">Loading dataset rules…</p>`;
   const ruleResults = await Promise.all(state.datasets.map(async (item) => {
-    try { return [item.dataset_id, await loadHybridRule(item.dataset_id)]; }
+    try { return [item.dataset_id, await loadHybridRule(item.dataset_id, request)]; }
     catch (error) {
-      if (isApiUnavailable(error)) handleRuntimeApiFailure(apiErrorMessage(error));
+      if (isCurrentAboutRequest(request, generation, originDatasetId) && isApiUnavailable(error)) {
+        handleRuntimeApiFailure(apiErrorMessage(error));
+      }
       return [item.dataset_id, null];
     }
   }));
+  if (!isCurrentAboutRequest(request, generation, originDatasetId)) return;
   const rules = Object.fromEntries(ruleResults);
 
   const datasetCards = state.datasets.map((item) => {
@@ -860,6 +881,7 @@ async function renderAbout() {
       <h3>Bundle provenance</h3>
       <p class="source-line">status=${escapeHtml(state.health.bundle_status)} · schema=${escapeHtml(state.health.bundle_schema_version)} · export commit=${escapeHtml(state.health.export_commit ?? "not available")} · checksum=${escapeHtml(state.health.bundle_checksum)}</p>
     </div>`;
+  if (isCurrentRequest(request)) state.requests.delete("about");
 }
 
 function wireEvents() {
@@ -902,6 +924,7 @@ function wireEvents() {
 async function boot({ rewired = false } = {}) {
   if (!rewired) wireEvents();
   invalidateDataRequests();
+  const generation = ++state.appGeneration;
   state.apiUnavailable = false;
   setDataControlsEnabled(false);
   showGlobalError(null);
@@ -933,16 +956,21 @@ async function boot({ rewired = false } = {}) {
     state.risk = risks.default_risk_level;
     if (!state.datasetId) throw new Error("The API returned no datasets.");
     setHidden(el("startup-banner"), true);
-    setDataControlsEnabled(true);
     await selectDataset(state.datasetId);
-    setDataControlsEnabled(true);
+    if (generation === state.appGeneration && !state.apiUnavailable && state.health?.status === "ok") {
+      setDataControlsEnabled(true);
+    }
   } catch (error) {
+    if (generation !== state.appGeneration) return;
     const message = apiErrorMessage(error);
     setHidden(el("startup-banner"), true);
-    setDataControlsEnabled(false);
-    clearInvalidDataViews("The API is unavailable; no recommendation data is displayed.");
-    if (message) showGlobalError(`${message} Use Retry after the service is available.`, true);
-    el("health-summary").textContent = "API unavailable";
+    if (isApiUnavailable(error)) handleRuntimeApiFailure(message);
+    else {
+      setDataControlsEnabled(false);
+      clearInvalidDataViews("The API is unavailable; no recommendation data is displayed.");
+      if (message) showGlobalError(`${message} Use Retry after the service is available.`, true);
+      el("health-summary").textContent = "API unavailable";
+    }
   }
 }
 
@@ -959,6 +987,7 @@ if (typeof module !== "undefined" && module.exports) {
     isCurrentRequest,
     invalidateRequest,
     isApiUnavailable,
+    isCurrentAboutRequest,
     isWorkloadFromCurrentDataset: (originDatasetId) => originDatasetId === state.datasetId,
   };
 }

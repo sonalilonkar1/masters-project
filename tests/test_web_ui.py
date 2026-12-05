@@ -181,6 +181,11 @@ def test_frontend_contains_request_ownership_and_health_gating_regressions():
     assert "originDatasetId" in script
     assert "handleRuntimeApiFailure" in script
     assert "apiUnavailable" in script
+    assert "appGeneration" in script
+    assert "isCurrentAboutRequest" in script
+    assert 'beginRequest("about"' in script
+    assert 'setDataControlsEnabled(true);' in script
+    assert "!state.apiUnavailable" in script
 
 
 def test_frontend_compares_request_and_selected_policy_evidence():
