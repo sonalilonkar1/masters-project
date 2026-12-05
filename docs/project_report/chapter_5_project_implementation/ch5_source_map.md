@@ -1,5 +1,7 @@
 # Chapter 5 Source Map: Project Implementation
 
+> **Google sources updated 2026-12-05 (Task 10, decisions D-1 and D-3).** The chapter's Google numbers now come from the corrected run: `reports/results/google_subset/task10_correction/` (split-isolated targets, validation on 225 occurrences, ML validation) and `reports/results/google_subset/task10_final_test/` (decision manifest, final test, figures). Google entries below that cite `reports/results/google_subset/tables/`, `decision_manifest.json`, `n04_metadata.json` or `n05_ml_metadata.json` at the top of that folder, or quote 329 validation occurrences, describe the 29 Oct 2026 run, which is kept as the superseded record.
+
 **Purpose:** for each Chapter 5 section, the code, notebooks, scripts, artifacts and measured outputs to use. Chapter 5 describes **how the system was built and what it produced**: modules, functions, execution steps and measured counts. The reasons behind each choice are in Chapter 4 and are referenced, not repeated. Test design and results belong in Chapter 6, and evaluation results in Chapter 7.
 
 **Scope rules**

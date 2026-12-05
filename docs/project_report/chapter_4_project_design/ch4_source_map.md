@@ -1,5 +1,7 @@
 # Chapter 4 Source Map: Project Design
 
+> **Google sources updated 2026-12-05 (Task 10, decisions D-1 and D-3).** The chapter's Google numbers now come from the corrected run: `reports/results/google_subset/task10_correction/` (split-isolated targets, validation on 225 occurrences, ML validation) and `reports/results/google_subset/task10_final_test/` (decision manifest, final test, figures). Google entries below that cite `reports/results/google_subset/tables/`, `decision_manifest.json`, `n04_metadata.json` or `n05_ml_metadata.json` at the top of that folder, or quote 329 validation occurrences, describe the 29 Oct 2026 run, which is kept as the superseded record.
+
 **Purpose:** for each Chapter 4 section, the design decisions, code and artifacts to read before writing it. Chapter 4 explains **what was designed and why**. How it was built goes in Chapter 5, how it was tested in Chapter 6, and the numbers in Chapter 7.
 
 **Scope rules**

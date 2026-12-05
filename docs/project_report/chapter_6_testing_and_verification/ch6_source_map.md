@@ -1,5 +1,7 @@
 # Chapter 6 Source Map: Testing and Verification
 
+> **Google sources updated 2026-12-05 (Task 10, decisions D-1 and D-3).** The chapter's Google numbers now come from the corrected run: `reports/results/google_subset/task10_correction/` (split-isolated targets, validation on 225 occurrences, ML validation) and `reports/results/google_subset/task10_final_test/` (decision manifest, final test, figures). Google entries below that cite `reports/results/google_subset/tables/`, `decision_manifest.json`, `n04_metadata.json` or `n05_ml_metadata.json` at the top of that folder, or quote 329 validation occurrences, describe the 29 Oct 2026 run, which is kept as the superseded record.
+
 Purpose: identify what Chapter 6 can substantiate about implementation, correctness checks, validation, and final evaluation. This is a source map, not the chapter. Explain design in Chapter 4, implementation in Chapter 5, and comparative results in Chapter 7; Chapter 6 should explain verification methods and their limits.
 
 Review basis: repository at `a85ddf80659419cf72ac751951842d57937f9cc8`, inspected 30 October 2026. Scope is the current Google ClusterData2019 Kaggle-subset pipeline and Alibaba GPU 2020 pipeline. Alibaba 2018, Azure, and older experiments are not evidence of completion of these pipelines. No implementation, test, notebook, or other report file was changed for this review.

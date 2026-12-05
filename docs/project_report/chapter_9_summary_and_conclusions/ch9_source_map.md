@@ -1,5 +1,7 @@
 # Chapter 9 Source Map: Summary, Conclusions, and Recommendations
 
+> **Google sources updated 2026-12-05 (Task 10, decisions D-1 and D-3).** The chapter's Google numbers now come from the corrected run: `reports/results/google_subset/task10_correction/` (split-isolated targets, validation on 225 occurrences, ML validation) and `reports/results/google_subset/task10_final_test/` (decision manifest, final test, figures). Google entries below that cite `reports/results/google_subset/tables/`, `decision_manifest.json`, `n04_metadata.json` or `n05_ml_metadata.json` at the top of that folder, or quote 329 validation occurrences, describe the 29 Oct 2026 run, which is kept as the superseded record.
+
 **Purpose:** for each Chapter 9 section, what to summarize and where it comes from. Chapter 9 introduces **no new results**: it summarizes Chapters 4–7, states the conclusions they support, and lists limitations and future work. Every claim must point to a section of an earlier chapter.
 
 **Scope rules**
