@@ -1,8 +1,6 @@
 # Chapter 7 evidence source map
 
-> **Google sources updated 2026-12-05 (Task 10, decisions D-1 and D-3).** The chapter's Google numbers now come from the corrected run: `reports/results/google_subset/task10_correction/` (split-isolated targets, validation on 225 occurrences, ML validation) and `reports/results/google_subset/task10_final_test/` (decision manifest, final test, figures). Google entries below that cite `reports/results/google_subset/tables/`, `decision_manifest.json`, `n04_metadata.json` or `n05_ml_metadata.json` at the top of that folder, or quote 329 validation occurrences, describe the 29 Oct 2026 run, which is kept as the superseded record.
-
-Repository audit: 30 October 2026; Alibaba ML, Hybrid and sensitivity values updated on 16 November 2026 to the published second execution (PR #121), regenerated from the committed CSVs. This is an evidence inventory, not a chapter draft. No experiments were rerun. Existing notebooks, implementation and result artifacts were read only. Paths below are repository-relative; notebook cell numbers are zero-based JSON indices. Numerical tables below are transcribed programmatically from saved CSVs, rounded for display; the named CSV and row key are authoritative for full precision.
+Repository audit: 30 October 2026; Alibaba ML, Hybrid and sensitivity values updated on 16 November 2026 to the published second execution (PR #121), and Google values updated on 5 December 2026 to the Task 10 corrected run (split-isolated targets, decisions D-1 and D-3), both regenerated from the committed CSVs. This is an evidence inventory, not a chapter draft. No experiments were rerun. Existing notebooks, implementation and result artifacts were read only. Paths below are repository-relative; notebook cell numbers are zero-based JSON indices. Numerical tables below are transcribed programmatically from saved CSVs, rounded for display; the named CSV and row key are authoritative for full precision.
 
 ## Evidence status and metric definitions
 
@@ -29,9 +27,9 @@ Splitwise: `reports/eval/splitwise/azure_llm_10s_test_summary.csv`, code rows (2
 
 ### Population and provenance
 
-Primary pipeline: `pipelines/google_subset/01_dataIngestion.ipynb` through `06_finalPolicyComparison.ipynb`, rather than the older `notebooks/GoogleCluster2019/` or `notebooks/subset/` experiments. Sources: `reports/results/google_subset/n04_metadata.json`, `n05_ml_metadata.json`, `decision_manifest.json`, `final_test_run_metadata.json`, and `googlepipeline_finalrun.md` §§1–3.
+Primary pipeline: `pipelines/google_subset/01_dataIngestion.ipynb` through `06_finalPolicyComparison.ipynb`, rather than the older `notebooks/GoogleCluster2019/` or `notebooks/subset/` experiments. Sources: `reports/results/google_subset/task10_correction/n04_metadata.json`, `reports/results/google_subset/task10_correction/n05_ml_metadata.json`, `reports/results/google_subset/task10_final_test/decision_manifest.json`, `reports/results/google_subset/task10_final_test/final_test_run_metadata.json`, `reports/results/google_subset/task10_correction/README.md` (correction, leakage audit, before/after) and `reports/results/google_subset/task10_final_test/README.md` (rerun record). The 29 Oct 2026 run (`reports/results/google_subset/tables/`, `decision_manifest.json`, `googlepipeline_finalrun.md`) is the superseded earlier record.
 
-The Kaggle sample has 253,585 execution rows; chronological train/validation/test execution counts are 178,858 / 36,703 / 38,024 and occurrence counts 3,473 / 675 / 731. Both-target scoring populations are 329 validation and 259 test occurrences. Google targets are next-occurrence CPU and memory peaks in normalized units, at full-workload occurrence scope. Final manifest/run record reports clean commit `e59349e04a8fb87f8097780462cb2464a9e5d337`, freeze at 2026-10-29 20:03:25 UTC, test at 20:03:35 UTC. Its recorded final status does not remove the leakage and local artifact limitations in §7.5.
+The Kaggle sample has 253,585 execution rows; chronological train/validation/test execution counts are 178,858 / 36,703 / 38,024 and occurrence counts 3,473 / 675 / 731. Targets are built inside each split (`target_split_isolation = true`, `target_policy_version = next_distinct_full_workload_occurrence_v4_split_isolated`); the correction removed 338 training and 104 validation targets whose next occurrence lay in a later split (`cross_split_targets_removed`). Both-target scoring populations are 225 validation and 259 test occurrences. Google targets are next-occurrence CPU and memory peaks in normalized units, at full-workload occurrence scope. Final manifest/run record reports clean commit `450b5b621fdf7d6c8f3230ef798fc5cbcbe7e8a7`, freeze at 2026-12-05 20:27:27 UTC, test at 20:27:33 UTC, 13 hashed inputs; decisions identical to the 29 Oct run (P99@1, Random Forest for both resources, Hybrid = max(ML, P95)).
 
 ### 7.2.1 Baseline Recommendation Results
 
@@ -39,34 +37,34 @@ Request, Mean, P90, P95, P99 are available on validation and final test. Validat
 
 #### Google baseline candidates — validation / selection
 
-Source: `reports/results/google_subset/tables/baseline_validation_comparison.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
+Source: `reports/results/google_subset/task10_correction/baseline_validation_comparison.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
 
 | policy | min_runs | cpu_violation_pct | memory_violation_pct | any_resource_violation_pct | average_cpu_utilization | average_memory_utilization | average_cpu_waste | average_memory_waste | average_cpu_shortfall | average_memory_shortfall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mean | 1 | 35.365854 | 34.146341 | 42.987805 | 0.490653 | 0.509092 | 1.740472 | 0.362849 | 1.886908 | 0.216659 |
-| P90 | 1 | 22.256098 | 21.646341 | 28.658537 | 0.386572 | 0.406117 | 4.855667 | 0.980455 | 1.334680 | 0.142224 |
-| P95 | 1 | 18.597561 | 19.817073 | 25.304878 | 0.341114 | 0.370631 | 8.449073 | 1.864572 | 1.063636 | 0.103044 |
-| P99 | 1 | 16.768293 | 17.073171 | 21.951220 | 0.297908 | 0.337065 | 19.041133 | 3.345875 | 0.972168 | 0.086182 |
-| Request | 1 | 52.147239 | 38.036810 | 55.521472 | 0.622737 | 0.529662 | 0.957049 | 0.449035 | 2.421430 | 0.302142 |
-| Mean | 3 | 36.697248 | 32.822086 | 42.944785 | 0.492853 | 0.494731 | 1.691664 | 0.390923 | 1.926506 | 0.236008 |
-| P90 | 3 | 23.547401 | 20.552147 | 28.834356 | 0.391207 | 0.393944 | 4.762353 | 1.006552 | 1.374827 | 0.162779 |
-| P95 | 3 | 20.183486 | 18.711656 | 25.460123 | 0.345878 | 0.358518 | 8.359986 | 1.895372 | 1.103226 | 0.123567 |
-| P99 | 3 | 18.348624 | 16.257669 | 22.392638 | 0.302713 | 0.324960 | 18.979028 | 3.385185 | 1.011696 | 0.106768 |
-| Request | 3 | 52.147239 | 38.036810 | 55.521472 | 0.622737 | 0.529662 | 0.957049 | 0.449035 | 2.421430 | 0.302142 |
-| Mean | 5 | 36.085627 | 30.674847 | 41.717791 | 0.486583 | 0.473584 | 1.660923 | 0.411162 | 1.916174 | 0.229343 |
-| P90 | 5 | 25.076453 | 19.631902 | 28.834356 | 0.393084 | 0.379611 | 4.539946 | 0.999714 | 1.414330 | 0.161730 |
-| P95 | 5 | 22.018349 | 18.404908 | 26.073620 | 0.349291 | 0.345417 | 8.075216 | 1.882839 | 1.146365 | 0.123539 |
-| P99 | 5 | 20.183486 | 16.257669 | 23.312883 | 0.307236 | 0.312911 | 18.644325 | 3.368093 | 1.057701 | 0.107552 |
-| Request | 5 | 52.147239 | 38.036810 | 55.521472 | 0.622737 | 0.529662 | 0.957049 | 0.449035 | 2.421430 | 0.302142 |
-| Mean | 10 | 40.061162 | 30.368098 | 45.092025 | 0.512617 | 0.469247 | 1.638618 | 0.423959 | 1.999384 | 0.235869 |
-| P90 | 10 | 32.110092 | 21.779141 | 35.276074 | 0.439612 | 0.395933 | 4.144517 | 0.961917 | 1.608620 | 0.190712 |
-| P95 | 10 | 29.663609 | 20.858896 | 33.435583 | 0.400608 | 0.367025 | 7.492935 | 1.831291 | 1.353068 | 0.159077 |
-| P99 | 10 | 28.440367 | 19.018405 | 30.981595 | 0.361811 | 0.337969 | 17.910638 | 3.301600 | 1.272412 | 0.144392 |
-| Request | 10 | 52.147239 | 38.036810 | 55.521472 | 0.622737 | 0.529662 | 0.957049 | 0.449035 | 2.421430 | 0.302142 |
+| Mean | 1 | 31.250000 | 35.267857 | 40.178571 | 0.462710 | 0.504067 | 2.085764 | 0.444397 | 1.595128 | 0.213317 |
+| P90 | 1 | 20.089286 | 20.982143 | 26.785714 | 0.357742 | 0.391995 | 5.971058 | 1.249096 | 0.905727 | 0.130024 |
+| P95 | 1 | 15.625000 | 19.196429 | 23.214286 | 0.308962 | 0.355092 | 10.743086 | 2.461662 | 0.512022 | 0.081327 |
+| P99 | 1 | 12.946429 | 15.625000 | 18.303571 | 0.257725 | 0.316483 | 25.039882 | 4.493954 | 0.380569 | 0.057829 |
+| Request | 1 | 52.702703 | 40.540541 | 57.657658 | 0.630986 | 0.550247 | 0.914486 | 0.458779 | 2.250134 | 0.320531 |
+| Mean | 3 | 32.286996 | 33.783784 | 39.639640 | 0.462536 | 0.485706 | 2.061731 | 0.476884 | 1.620637 | 0.232575 |
+| P90 | 3 | 21.076233 | 19.819820 | 26.576577 | 0.357601 | 0.375244 | 5.942457 | 1.288723 | 0.930051 | 0.148644 |
+| P95 | 3 | 16.591928 | 18.018018 | 22.972973 | 0.308468 | 0.338301 | 10.733136 | 2.512199 | 0.534818 | 0.099523 |
+| P99 | 3 | 13.901345 | 14.864865 | 18.468468 | 0.256834 | 0.299571 | 25.091844 | 4.562789 | 0.402967 | 0.075823 |
+| Request | 3 | 52.702703 | 40.540541 | 57.657658 | 0.630986 | 0.550247 | 0.914486 | 0.458779 | 2.250134 | 0.320531 |
+| Mean | 5 | 33.183857 | 31.531532 | 39.639640 | 0.465533 | 0.466936 | 1.952385 | 0.488765 | 1.638468 | 0.231114 |
+| P90 | 5 | 23.318386 | 18.468468 | 27.027027 | 0.366545 | 0.359706 | 5.594997 | 1.298689 | 0.986899 | 0.152980 |
+| P95 | 5 | 18.834081 | 17.567568 | 23.873874 | 0.318041 | 0.323645 | 10.312120 | 2.521801 | 0.596884 | 0.104788 |
+| P99 | 5 | 16.143498 | 14.864865 | 19.819820 | 0.266772 | 0.285852 | 24.611984 | 4.572095 | 0.469207 | 0.081826 |
+| Request | 5 | 52.702703 | 40.540541 | 57.657658 | 0.630986 | 0.550247 | 0.914486 | 0.458779 | 2.250134 | 0.320531 |
+| Mean | 10 | 37.219731 | 31.081081 | 42.792793 | 0.487662 | 0.462445 | 2.063658 | 0.508101 | 1.669854 | 0.227478 |
+| P90 | 10 | 28.699552 | 20.720721 | 32.432432 | 0.404722 | 0.376306 | 5.480131 | 1.254699 | 1.107738 | 0.162659 |
+| P95 | 10 | 25.112108 | 19.819820 | 30.180180 | 0.359696 | 0.344729 | 10.086636 | 2.461604 | 0.735268 | 0.116372 |
+| P99 | 10 | 23.318386 | 17.117117 | 26.576577 | 0.311313 | 0.309383 | 24.295185 | 4.498931 | 0.618807 | 0.094934 |
+| Request | 10 | 52.702703 | 40.540541 | 57.657658 | 0.630986 | 0.550247 | 0.914486 | 0.458779 | 2.250134 | 0.320531 |
 
 #### Google policy comparison — saved final test (includes ML/Hybrid for §7.2.2)
 
-Source: `reports/results/google_subset/tables/final_test_policy_comparison.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
+Source: `reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
 
 | policy | cpu_violation_pct | memory_violation_pct | any_resource_violation_pct | average_cpu_utilization | average_memory_utilization | average_cpu_waste | average_memory_waste | average_cpu_shortfall | average_memory_shortfall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -75,52 +73,52 @@ Source: `reports/results/google_subset/tables/final_test_policy_comparison.csv`.
 | P90 | 18.146718 | 16.602317 | 22.779923 | 0.329633 | 0.382799 | 3.846919 | 0.744414 | 0.508794 | 0.077361 |
 | P95 | 13.127413 | 13.127413 | 17.374517 | 0.277586 | 0.342160 | 7.616189 | 1.541418 | 0.370589 | 0.043018 |
 | P99 | 9.266409 | 11.969112 | 14.671815 | 0.232648 | 0.296832 | 17.482997 | 2.994451 | 0.219613 | 0.039349 |
-| ML | 30.115830 | 18.918919 | 32.818533 | 0.430606 | 0.311797 | 0.424415 | 0.130077 | 1.065403 | 0.165208 |
-| Hybrid | 10.810811 | 7.722008 | 12.355212 | 0.241931 | 0.190262 | 7.636559 | 1.545782 | 0.364557 | 0.041557 |
+| ML | 27.027027 | 18.146718 | 30.115830 | 0.430416 | 0.313238 | 0.447947 | 0.135501 | 1.051300 | 0.159459 |
+| Hybrid | 10.424710 | 6.949807 | 11.583012 | 0.244405 | 0.192425 | 7.639681 | 1.545603 | 0.364455 | 0.041357 |
 
 #### Google policy comparison — validation / preliminary
 
-Source: `reports/results/google_subset/tables/validation_policy_comparison.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
+Source: `reports/results/google_subset/task10_final_test/tables/validation_policy_comparison.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
 
 | policy | valid_cpu_violation_count | valid_memory_violation_count | valid_any_resource_violation_count | valid_cpu_utilization_count | valid_memory_utilization_count | cpu_violation_pct | memory_violation_pct | any_resource_violation_pct | average_cpu_utilization | average_memory_utilization | average_cpu_waste | average_memory_waste | average_cpu_shortfall | average_memory_shortfall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Request | 326 | 326 | 326 | 315 | 326 | 52.147239 | 38.036810 | 55.521472 | 0.622737 | 0.529662 | 0.957049 | 0.449035 | 2.421430 | 0.302142 |
-| Mean | 328 | 328 | 328 | 324 | 328 | 35.365854 | 34.146341 | 42.987805 | 0.490653 | 0.509092 | 1.740472 | 0.362849 | 1.886908 | 0.216659 |
-| P90 | 328 | 328 | 328 | 324 | 328 | 22.256098 | 21.646341 | 28.658537 | 0.386572 | 0.406117 | 4.855667 | 0.980455 | 1.334680 | 0.142224 |
-| P95 | 328 | 328 | 328 | 324 | 328 | 18.597561 | 19.817073 | 25.304878 | 0.341114 | 0.370631 | 8.449073 | 1.864572 | 1.063636 | 0.103044 |
-| P99 | 328 | 328 | 328 | 324 | 328 | 16.768293 | 17.073171 | 21.951220 | 0.297908 | 0.337065 | 19.041133 | 3.345875 | 0.972168 | 0.086182 |
-| ML | 329 | 329 | 329 | 329 | 329 | 30.395137 | 25.227964 | 34.954407 | 0.458292 | 0.424641 | 0.462198 | 0.155441 | 2.361424 | 0.298359 |
-| Hybrid | 329 | 329 | 329 | 329 | 329 | 13.373860 | 14.589666 | 17.933131 | 0.285701 | 0.296925 | 8.469589 | 1.867287 | 1.042738 | 0.120440 |
-| Hybrid_P99 | 329 | 329 | 329 | 329 | 329 | 11.854103 | 12.765957 | 15.501520 | 0.246460 | 0.270445 | 19.025843 | 3.343329 | 0.952055 | 0.103786 |
+| Request | 222 | 222 | 222 | 218 | 222 | 52.702703 | 40.540541 | 57.657658 | 0.630986 | 0.550247 | 0.914486 | 0.458779 | 2.250134 | 0.320531 |
+| Mean | 224 | 224 | 224 | 224 | 224 | 31.250000 | 35.267857 | 40.178571 | 0.462710 | 0.504067 | 2.085764 | 0.444397 | 1.595128 | 0.213317 |
+| P90 | 224 | 224 | 224 | 224 | 224 | 20.089286 | 20.982143 | 26.785714 | 0.357742 | 0.391995 | 5.971058 | 1.249096 | 0.905727 | 0.130024 |
+| P95 | 224 | 224 | 224 | 224 | 224 | 15.625000 | 19.196429 | 23.214286 | 0.308962 | 0.355092 | 10.743086 | 2.461662 | 0.512022 | 0.081327 |
+| P99 | 224 | 224 | 224 | 224 | 224 | 12.946429 | 15.625000 | 18.303571 | 0.257725 | 0.316483 | 25.039882 | 4.493954 | 0.380569 | 0.057829 |
+| ML | 225 | 225 | 225 | 225 | 225 | 32.444444 | 26.222222 | 36.888889 | 0.466405 | 0.437478 | 0.504970 | 0.173827 | 2.136009 | 0.311654 |
+| Hybrid | 225 | 225 | 225 | 225 | 225 | 12.888889 | 14.222222 | 17.777778 | 0.272111 | 0.289015 | 10.734024 | 2.457773 | 0.498104 | 0.108319 |
+| Hybrid_P99 | 225 | 225 | 225 | 225 | 225 | 10.666667 | 12.000000 | 14.222222 | 0.224157 | 0.258640 | 24.965773 | 4.480163 | 0.367821 | 0.085151 |
 
 Final-test valid CPU/memory/any-resource violation counts: Request 257; all other policies 259. CPU utilization counts: Request 254, Mean/P90/P95/P99 258, ML/Hybrid 259; memory utilization Request 257 and all others 259. Source: final-test CSV `valid_*_count` columns. Thus the common 259-row population does not imply identical valid denominators. Validation valid counts appear above. Zero recommendations can be valid for violation/waste but invalid for utilization.
 
 ### 7.2.2 ML and Hybrid Recommendation Results
 
-Sources: `pipelines/google_subset/05_evaluateRecommendations.ipynb` cells 10 (training label cutoff), 28 (refit cutoff), 30 (test feature allow-list); `n05_ml_metadata.json`; `tables/ml_validation_model_comparison.csv`. CPU/memory training populations for selection are 1,672 / 1,649; validation is 329 for both. Models train on log1p(target), with expm1 and clipping at zero for predictions. Raw RMSE = sqrt(mean squared error), MAE = mean absolute error, R² = 1 − residual sum of squares / target total sum of squares; `log_*` apply to log1p target and prediction. Model selection uses lowest validation log RMSE, raw MAE as tie-breaker. These are validation regression comparisons, not test regression accuracy.
+Sources: `pipelines/google_subset/05_evaluateRecommendations.ipynb` cells 10 (training label cutoff), 28 (refit cutoff), 30 (test feature allow-list); `task10_correction/n05_ml_metadata.json`; `task10_correction/ml_validation_model_comparison.csv`. CPU/memory training populations for selection are 1,672 / 1,649 (unchanged by the correction, because the label-period rule already excluded later-period labels); validation is 225 for both. Models train on log1p(target), with expm1 and clipping at zero for predictions. Raw RMSE = sqrt(mean squared error), MAE = mean absolute error, R² = 1 − residual sum of squares / target total sum of squares; `log_*` apply to log1p target and prediction. Model selection uses lowest validation log RMSE, raw MAE as tie-breaker. These are validation regression comparisons, not test regression accuracy.
 
-Random Forest is selected for both resources: CPU depth 10, memory depth 6, 300 trees, min_samples_leaf=10, max_features=sqrt, seed 42. Final locked refits use train+validation labels with target start ≤ validation end (2,108 CPU / 2,082 memory rows). Do not confuse these with selection training counts.
+Random Forest is selected for both resources: CPU depth 10, memory depth 6, 300 trees, min_samples_leaf=10, max_features=sqrt, seed 42. Final locked refits use train+validation labels with target start ≤ validation end (1,898 CPU / 1,874 memory rows; 2,108 / 2,082 in the 29 Oct run, which kept 210 / 208 training targets in the validation period). Do not confuse these with selection training counts.
 
 #### Google model comparisons — validation / selection, including untuned and median references
 
-Source: `reports/results/google_subset/tables/ml_validation_model_comparison.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
+Source: `reports/results/google_subset/task10_correction/ml_validation_model_comparison.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
 
 | resource | variant | model | selectable | training_rows | validation_rows | mae | rmse | r2 | log_mae | log_rmse | log_r2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| cpu | tuned | decision_tree | True | 1672 | 329 | 2.852441 | 9.686474 | -0.032158 | 0.566765 | 0.890988 | 0.052761 |
-| cpu | starting | decision_tree | False | 1672 | 329 | 3.017286 | 9.807704 | -0.058156 | 0.614229 | 0.981220 | -0.148810 |
-| cpu | tuned | random_forest | True | 1672 | 329 | 2.823622 | 9.559451 | -0.005266 | 0.566233 | 0.850443 | 0.137010 |
-| cpu | starting | random_forest | False | 1672 | 329 | 2.879180 | 9.575071 | -0.008553 | 0.576802 | 0.865700 | 0.105767 |
-| cpu | tuned | xgboost | True | 1672 | 329 | 2.851296 | 9.600012 | -0.013814 | 0.565298 | 0.860442 | 0.116598 |
-| cpu | starting | xgboost | False | 1672 | 329 | 2.963228 | 9.636878 | -0.021616 | 0.597328 | 0.905451 | 0.021760 |
-| cpu | reference | reference_median | False | 1672 | 329 | 2.755626 | 9.914146 | -0.081248 | 0.546103 | 1.047708 | -0.309772 |
-| memory | tuned | decision_tree | True | 1649 | 329 | 0.487761 | 1.312772 | 0.023877 | 0.239843 | 0.421387 | 0.033391 |
-| memory | starting | decision_tree | False | 1649 | 329 | 0.656479 | 1.600345 | -0.450619 | 0.292498 | 0.539254 | -0.582980 |
-| memory | tuned | random_forest | True | 1649 | 329 | 0.453800 | 1.255345 | 0.107410 | 0.222872 | 0.387027 | 0.184598 |
-| memory | starting | random_forest | False | 1649 | 329 | 0.495645 | 1.278159 | 0.074672 | 0.243384 | 0.415328 | 0.060988 |
-| memory | tuned | xgboost | True | 1649 | 329 | 0.527649 | 1.305813 | 0.034198 | 0.254511 | 0.439447 | -0.051237 |
-| memory | starting | xgboost | False | 1649 | 329 | 0.625975 | 2.070684 | -1.428587 | 0.268030 | 0.484374 | -0.277176 |
-| memory | reference | reference_median | False | 1649 | 329 | 0.425042 | 1.392760 | -0.098698 | 0.206121 | 0.472368 | -0.214643 |
+| cpu | tuned | decision_tree | True | 1672 | 225 | 2.606352 | 7.490654 | -0.032680 | 0.580412 | 0.874015 | 0.082735 |
+| cpu | starting | decision_tree | False | 1672 | 225 | 2.809583 | 7.614821 | -0.067199 | 0.635190 | 0.970742 | -0.131526 |
+| cpu | tuned | random_forest | True | 1672 | 225 | 2.640979 | 7.344517 | 0.007221 | 0.595225 | 0.850130 | 0.132184 |
+| cpu | starting | random_forest | False | 1672 | 225 | 2.695436 | 7.343541 | 0.007485 | 0.603977 | 0.861579 | 0.108653 |
+| cpu | tuned | xgboost | True | 1672 | 225 | 2.678909 | 7.391815 | -0.005607 | 0.595734 | 0.859504 | 0.112941 |
+| cpu | starting | xgboost | False | 1672 | 225 | 2.781885 | 7.445679 | -0.020316 | 0.621788 | 0.899520 | 0.028421 |
+| cpu | reference | reference_median | False | 1672 | 225 | 2.579530 | 7.797242 | -0.118943 | 0.586525 | 1.065763 | -0.363885 |
+| memory | tuned | decision_tree | True | 1649 | 225 | 0.523104 | 1.366114 | 0.002280 | 0.261011 | 0.439917 | -0.012838 |
+| memory | starting | decision_tree | False | 1649 | 225 | 0.725473 | 1.658968 | -0.471332 | 0.324730 | 0.568608 | -0.692096 |
+| memory | tuned | random_forest | True | 1649 | 225 | 0.485480 | 1.301469 | 0.094471 | 0.239855 | 0.403653 | 0.147261 |
+| memory | starting | random_forest | False | 1649 | 225 | 0.530279 | 1.312139 | 0.079563 | 0.262356 | 0.428248 | 0.040180 |
+| memory | tuned | xgboost | True | 1649 | 225 | 0.573326 | 1.323443 | 0.063636 | 0.281263 | 0.456220 | -0.089299 |
+| memory | starting | xgboost | False | 1649 | 225 | 0.593242 | 1.397887 | -0.044669 | 0.285278 | 0.476208 | -0.186839 |
+| memory | reference | reference_median | False | 1649 | 225 | 0.453969 | 1.438758 | -0.106649 | 0.222555 | 0.487257 | -0.242554 |
 
 Additional saved outputs: `tables/ml_tuning_results.csv` (resource/model/configuration CV scores) and `tables/ml_cv_summary.csv` (purged time-series versus grouped robustness CV). `n05_ml_metadata.json` records five timestamp-preserving purged time folds and GroupKFold as a nonselection check. Keep CV scores separate from held-out validation scores. The all-available-label sensitivity in Notebook 05 is supplementary, not the selected training rule.
 
@@ -298,7 +296,7 @@ Source: `reports/results/alibaba_gpu_2020/final_test/final_test_sensitivity.csv`
 
 #### Sensitivity — Google validation
 
-Source: `reports/results/google_subset/tables/validation_policy_comparison_target_period_sensitivity.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
+Source: `reports/results/google_subset/task10_final_test/tables/validation_policy_comparison_target_period_sensitivity.csv`. Output location: header names below and each row’s policy/resource/model keys. Status and split are specified in the heading. Definitions: primary metrics above; prediction metrics below.
 
 | policy | population | n_common_occurrences | result_status | row_count | valid_cpu_violation_count | valid_memory_violation_count | valid_any_resource_violation_count | valid_cpu_utilization_count | valid_memory_utilization_count | cpu_violation_pct | memory_violation_pct | any_resource_violation_pct | average_cpu_utilization | average_memory_utilization | average_cpu_waste | average_memory_waste | average_cpu_shortfall | average_memory_shortfall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -309,7 +307,7 @@ Source: `reports/results/google_subset/tables/validation_policy_comparison_targe
 | P99 | targets_within_validation_period | 225 | preliminary | 225 | 224 | 224 | 224 | 224 | 224 | 12.946429 | 15.625000 | 18.303571 | 0.257725 | 0.316483 | 25.039882 | 4.493954 | 0.380569 | 0.057829 |
 | ML | targets_within_validation_period | 225 | preliminary | 225 | 225 | 225 | 225 | 225 | 225 | 32.444444 | 26.222222 | 36.888889 | 0.466405 | 0.437478 | 0.504970 | 0.173827 | 2.136009 | 0.311654 |
 | Hybrid | targets_within_validation_period | 225 | preliminary | 225 | 225 | 225 | 225 | 225 | 225 | 12.888889 | 14.222222 | 17.777778 | 0.272111 | 0.289015 | 10.734024 | 2.457773 | 0.498104 | 0.108319 |
-| Hybrid_P99 | targets_within_validation_period | 225 | preliminary | 225 | 225 | 225 | 225 | 225 | 225 | 10.666667 | 12 | 14.222222 | 0.224157 | 0.258640 | 24.965773 | 4.480163 | 0.367821 | 0.085151 |
+| Hybrid_P99 | targets_within_validation_period | 225 | preliminary | 225 | 225 | 225 | 225 | 225 | 225 | 10.666667 | 12.000000 | 14.222222 | 0.224157 | 0.258640 | 24.965773 | 4.480163 | 0.367821 | 0.085151 |
 
 ## 7.4 Analysis Across Datasets
 
@@ -329,19 +327,19 @@ Cross-platform comparability: compare the qualitative history/ML/Hybrid trade-of
 
 ### Findings supported by the primary saved tables
 
-- Google final test: Hybrid any-resource violation 12.355212% versus P95 17.374517% and selected P99 14.671815%; CPU waste 7.636559 versus P95 7.616189 and P99 17.482997. P99 has lower CPU violation (9.266409%) than Hybrid (10.810811%). Use resource-specific qualifications, not “Hybrid wins every metric.” Source: Google final policy table above; status: saved test with the validation-leakage limitation below.
+- Google final test: Hybrid any-resource violation 11.583012% versus P95 17.374517% and selected P99 14.671815%; CPU waste 7.639681 versus P95 7.616189 and P99 17.482997. P99 has lower CPU violation (9.266409%) than Hybrid (10.424710%). Use resource-specific qualifications, not “Hybrid wins every metric.” Source: Google final policy table above; status: saved corrected final test (documented rerun after the Task 10 target correction).
 - Alibaba final test: Hybrid memory violation 3.177990% versus P99 3.443579%; memory waste 8.698869 versus 8.667781 GB. Request is 3.164370%, numerically close but not an exact tie (Hybrid is now 0.014 points higher). Hybrid CPU violation 3.621296% versus P99 6.452492%. Source: Alibaba final table; CPU is average-usage sizing only.
 - ML-only has lowest average waste in each saved final table, but high violation rates; lower average waste alone does not establish a good recommendation. Model accuracy and provisioning reliability measure different goals.
-- min_runs affects fallback: Google P99 validation any-resource violation rises from 21.951220%@1 to 30.981595%@10; Alibaba P99 memory violation falls from 8.742780%@1 to 5.576553%@10 (check exact source CSV for full precision). Requests differ between datasets, explaining why more fallback has different effects. These are validation candidate observations, not causal experiments or test tuning.
+- min_runs affects fallback: Google P99 validation any-resource violation rises from 18.303571%@1 to 26.576577%@10; Alibaba P99 memory violation falls from 8.742780%@1 to 5.576553%@10 (check exact source CSV for full precision). Requests differ between datasets, explaining why more fallback has different effects. These are validation candidate observations, not causal experiments or test tuning.
 - History coverage (added 16 Nov 2026): fallback rows among evaluated final-test rows are Google 9 of 259 (Table 5.3) and Alibaba memory 11,036 of 44,053 (Table 5.4). Per workload, the last test run (target status `no_next_occurrence`) falls back for 233 of 472 Google workloads (`data/processed/google_subset_v1/test_occurrences.parquet`, rows with both targets null, `uses_history_memory_p95 = False`) and 19,341 of 25,232 Alibaba workloads (`data/processed/alibaba_gpu_v2020_final_test/final_test_predictions.parquet` joined on `role_key` + `occurrence_id` to Task 6 `recommendations_test.parquet`, `uses_history_memory_p99 = False`). Computed from recommendation flags only; no test target values were read. Outcomes of history versus fallback rows are not analysed (Task 14).
 
 ### Leakage, artifact integrity and incomplete evidence
 
-Google target-period issue is verified in `docs/data/google_subset_pipeline_analysis.md` F1–F4 and N04 target-before-split code. Of 330 validation rows with a target, 329 have both resource targets and are scored; 104 scored rows target test-period outcomes. The 225 in-period rows give P99 any-resource violation 18.30% versus 21.95% overall; Hybrid 17.78% versus 17.93%. The saved sensitivity table above is authoritative. This is contamination of validation-based selection, so the final evaluation is not a completely untouched test-period outcome study even though the separate test policy scoring was frozen and recorded once. The baseline selection remains P99@1 in the saved sensitivity; that does not prove all ML tuning choices would remain unchanged after leakage correction. Do not repeat the source prose’s blanket “optimistic” characterization: removing cross-period rows lowers P99’s violation rate, while ML moves differently. The direction depends on the metric/population.
+Google target correction (Task 10, #115): the 29 Oct run built targets before the split (`docs/data/google_subset_pipeline_analysis.md` F1–F4), so of its 329 scored validation occurrences 104 targeted test-period outcomes, and 338 training targets came from later periods. Notebook 04 now builds targets inside each split; `task10_correction/leakage_audit.csv` and `make_task10_comparison.py` recompute every target from the full occurrence table and confirm that only those targets were nulled and no target value or baseline recommendation changed. Validation selection is unchanged (P99@1); its any-resource violation moves from 21.95% (329) to 18.30% (225) because the removed 104 were harder to cover (P99 29.81% on them), not because the policy changed. The models kept their families and hyperparameters and were refitted on 210 / 208 fewer rows. D-3 reran the freeze and the one-time final test (`task10_final_test/README.md`): the five baselines are identical to the 29 Oct test; ML any-resource 32.82% → 30.12%, Hybrid 12.36% → 11.58% (seven and two of 259 occurrences). The sensitivity table above now equals the main validation table (no validation target lies in the test period).
 
 N05 explicitly restricts primary training labels to train-period target starts and final refit labels to validation end; do not apply the older analysis’s “all training labels leak” finding to the selected current model. Boundary eligibility is by target start, not proof that every target’s lifetime peak was observable by that timestamp.
 
-Google frozen inputs: all 13 `input_sha256` entries in `reports/results/google_subset/decision_manifest.json` match the files on the reference machine (checked for Chapter 6, §6.2). Earlier "mismatch" findings came from a workspace with differently built local data and are not a limitation of the saved run.
+Google frozen inputs: all 13 `input_sha256` entries in `reports/results/google_subset/task10_final_test/decision_manifest.json` match the corrected files they were frozen from, and the Task 12 bundle and the UI export verify the manifest and its inputs by checksum. Notebook 05 also records the SHA-256 of every Notebook 04 file it read (`input_artifact_sha256`).
 
 Alibaba integrity: all report-folder files present and listed in `ml/SHA256SUMS` and `final_test/SHA256SUMS` match their saved hashes; ML manifest hash also matches the final run record. Model binaries and row-level prediction Parquets are absent from those report copies by design; checksums alone do not verify unavailable files. Full canonical raw-data reconciliation is documented in `docs/data/alibaba_gpu_2020_adapter_results.md`, not independently rerun here. No expensive rebuild or environment reproduction was attempted.
 
@@ -356,14 +354,14 @@ Other limitations: small Google scoring populations and Kaggle sampling; abnorma
 | 4 — 7.4 cross-platform | Recommended semantic comparison table and separate dataset panels for policies | Existing `reports/results/alibaba_gpu_2020/figures/fig_alibaba_test_tradeoff.png`, `fig_alibaba_ml_candidates.png`, `fig_alibaba_baseline_candidates.png`, `fig_alibaba_val_vs_test.png`. Label CPU average usage and GB memory; no pooled resource-unit axis or shared CPU safety ranking. |
 | Supporting only | Existing ModServe, Splitwise and Resource Central plots in `reports/eval/{modserve,splitwise,resource-central}/figures/` | Use only if prototype scope is explicitly useful; they do not extend the main full-validation claim. |
 
-The seven primary Google/Alibaba figure files are present. `reports/results/make_results_figures.py` is the source-table-to-figure mapping; it was not run. Figures are existing artifacts and were not independently regenerated. The two Google figures integrated into Chapter 7 were subsequently visually inspected during the formatting pass; the remaining figures were not visually audited. Primary CSV tables take precedence over figure labels and prose. In `googlepipeline_finalrun.md`, P95 17.38% and Request 54.48% in some prose are inconsistent with direct two-decimal rounding of the CSV (17.37%, 54.47%); use CSV values.
+The seven primary Google/Alibaba figure files are present. `reports/results/make_results_figures.py` is the source-table-to-figure mapping. The Google figures were regenerated on 5 December 2026 from the corrected tables into `reports/results/google_subset/task10_final_test/figures/` and copied to `figures/fig_7_1.*` and `fig_7_2.*` (visually inspected; the ML label offset in the CPU panel was adjusted to avoid overlap). The Alibaba figures are existing artifacts and were not regenerated. Primary CSV tables take precedence over figure labels and prose. In `googlepipeline_finalrun.md`, P95 17.38% and Request 54.48% in some prose are inconsistent with direct two-decimal rounding of the CSV (17.37%, 54.47%); use CSV values.
 
 ### Current chapter mapping (after review, 30 Oct 2026)
 
 - §7.1 Azure supporting studies: Resource Central VM-level comparison, Splitwise and ModServe test summaries (sources above); no Table 7.1.
 - §7.2 Google: Table 7.1 (final-test baselines), Table 7.2 (ML/Hybrid), Figure 7.1 (`figures/fig_7_1.png` = `fig_google_baseline_candidates.png`), Figure 7.2 (`figures/fig_7_2.png` = `fig_google_test_tradeoff.png`). Metric definitions refer to Chapter 4 §4.3. No §7.2.3.
 - §7.3 Alibaba: Table 7.3 (validation and final test, with CPU waste from `average_cpu_waste`), Figure 7.3 (`figures/fig_7_3.png` = `fig_alibaba_test_tradeoff.png`, memory left, CPU right). Sensitivity paragraph from `final_test/final_test_sensitivity.csv` rows `multi_instance` and `group_weighted`.
-- §7.4 Google and Alibaba only: Table 7.4 (measurement scope); cross-dataset findings (Hybrid vs safeguard, ML alone, requests) and the `min_runs` contrast from `google_subset/tables/baseline_validation_comparison.csv` (P99 any-resource 21.951% @1, 30.982% @10) and `alibaba_gpu_2020/baselines/validation_comparison.csv` (P99 memory 8.743% @1, 5.577% @10). Request memory waste 22.313 / Hybrid 8.699 = 2.57×.
-- §7.5 Discussion and limitations: validation leakage, small Google sample, Alibaba eligibility and single-instance share, no feature importance, no confidence intervals or deployment measurements.
+- §7.4 Google and Alibaba only: Table 7.4 (measurement scope); cross-dataset findings (Hybrid vs safeguard, ML alone, requests) and the `min_runs` contrast from `google_subset/task10_correction/baseline_validation_comparison.csv` (P99 any-resource 18.304% @1, 26.577% @10) and `alibaba_gpu_2020/baselines/validation_comparison.csv` (P99 memory 8.743% @1, 5.577% @10). Request memory waste 22.313 / Hybrid 8.699 = 2.57×.
+- §7.5 Discussion and limitations: the Google target correction and documented rerun (before/after), small Google sample, Alibaba eligibility and single-instance share, no feature importance, no confidence intervals or deployment measurements.
 - PNGs are copies of `reports/results/*/figures/`; regenerate there with `reports/results/make_results_figures.py` and recopy.
 - Citations: [Wilkes 2019] and [Alibaba 2020], mapped to [7] and [19] in `references.md` at assembly.

@@ -1,7 +1,5 @@
 # Chapter 3 Source Map: Technology Descriptions
 
-> **Google sources updated 2026-12-05 (Task 10, decisions D-1 and D-3).** The chapter's Google numbers now come from the corrected run: `reports/results/google_subset/task10_correction/` (split-isolated targets, validation on 225 occurrences, ML validation) and `reports/results/google_subset/task10_final_test/` (decision manifest, final test, figures). Google entries below that cite `reports/results/google_subset/tables/`, `decision_manifest.json`, `n04_metadata.json` or `n05_ml_metadata.json` at the top of that folder, or quote 329 validation occurrences, describe the 29 Oct 2026 run, which is kept as the superseded record.
-
 **Purpose:** for each Chapter 3 section, the code, configuration, design documents and results to read before writing it. The writing source is `docs/design/traceadvisor_system_guide.md`.
 
 **Scope rules**
@@ -37,7 +35,7 @@
 | Alibaba models | `build_candidate_models()` in `src/models/alibaba_gpu_2020_candidates.py`: `DummyRegressor` (mean; never selected), `DecisionTreeRegressor`, `RandomForestRegressor` (100 trees), `HistGradientBoostingRegressor`, `XGBRegressor` (required); one fixed setting each, fitted on train and scored on validation, no search; `scripts/run_alibaba_gpu_2020_ml.py` |
 | Feature helpers | `src/features/ml_prep.py` — `validate_features` (L113), `purged_time_series_folds` (L359); `src/features/feature_config.py` |
 | Design docs | `docs/planning/github_issues/task7_machine_learning_hybrid_and_final_test.md`; `canonical_schema_design_decisions.md` D-19 |
-| Results | `reports/results/google_subset/tables/ml_validation_model_comparison.csv`, `n05_ml_metadata.json` |
+| Results | `reports/results/google_subset/task10_correction/ml_validation_model_comparison.csv`, `reports/results/google_subset/task10_correction/n05_ml_metadata.json` (Task 10 corrected run, 225 validation occurrences) |
 | Tests | `tests/test_ml_prep.py` |
 
 ## 3.3 Dataset and Trace Sources
@@ -100,7 +98,7 @@
 | Writing source | System guide §2.1, §7.2 (last paragraph), §10.2 |
 | Code: checksums and publish | `scripts/build_alibaba_gpu_2020_canonical.py` — `verify_output` (L327), `publish` (L397); `scripts/run_alibaba_gpu_2020_baselines.py` — `verify_targets` (L92); `src/sources/alibaba_gpu_2020.py` — `verify_sources` (L225) |
 | Code: manifest | `pipelines/google_subset/06_finalPolicyComparison.ipynb` (hashlib, subprocess for the code commit, decision manifest) |
-| Artifacts | `reports/results/google_subset/decision_manifest.json`, `final_test_run_metadata.json`; `.gitignore` (`data/` not committed) |
+| Artifacts | `reports/results/google_subset/task10_final_test/decision_manifest.json`, `reports/results/google_subset/task10_final_test/final_test_run_metadata.json` (Task 10 corrected run; the 29 Oct files one folder up are the superseded record); `.gitignore` (`data/` not committed) |
 | Environment | `requirements-lock.txt` (committed in `02184f2`) |
 | Presentation | REST API and web frontend: no code or stack yet; written in general terms |
 

@@ -1,7 +1,5 @@
 # Chapter 4 Source Map: Project Design
 
-> **Google sources updated 2026-12-05 (Task 10, decisions D-1 and D-3).** The chapter's Google numbers now come from the corrected run: `reports/results/google_subset/task10_correction/` (split-isolated targets, validation on 225 occurrences, ML validation) and `reports/results/google_subset/task10_final_test/` (decision manifest, final test, figures). Google entries below that cite `reports/results/google_subset/tables/`, `decision_manifest.json`, `n04_metadata.json` or `n05_ml_metadata.json` at the top of that folder, or quote 329 validation occurrences, describe the 29 Oct 2026 run, which is kept as the superseded record.
-
 **Purpose:** for each Chapter 4 section, the design decisions, code and artifacts to read before writing it. Chapter 4 explains **what was designed and why**. How it was built goes in Chapter 5, how it was tested in Chapter 6, and the numbers in Chapter 7.
 
 **Scope rules**
@@ -60,7 +58,7 @@
 | Code: Google | `04_splitAndBaselines.ipynb` — `MIN_RUNS_CANDIDATES = [1, 3, 5, 10]`; ranking: any-resource violation, worst single-resource violation, CPU + memory violation, CPU waste, memory waste, lower `min_runs` |
 | Code: Alibaba | `src/baselines/alibaba_gpu_2020.py` — `MIN_RUNS_CANDIDATES`, `HISTORY_POLICIES`, `SELECTABLE_POLICIES` (Request excluded), `SELECTION_SORT_ORDER` (memory violation, memory waste, CPU violation, CPU waste, `min_runs`, policy), `add_baseline_recommendations` (L247; per-resource fallback), `freeze_common_validation_population` (L374), `select_baseline` (L469) |
 | Design docs | Task 6 issue §2–§6; D-19 |
-| Results (for checking only) | `reports/results/google_subset/n04_metadata.json`, `tables/baseline_validation_comparison.csv`; `reports/results/alibaba_gpu_2020/alibaba_gpu_2020_results_tasks1_6.md` |
+| Results (for checking only) | `reports/results/google_subset/task10_correction/n04_metadata.json` (`target_split_isolation = true`, `cross_split_targets_removed`), `reports/results/google_subset/task10_correction/baseline_validation_comparison.csv`, `reports/results/google_subset/task10_correction/README.md` (Task 10 correction and before/after); `reports/results/alibaba_gpu_2020/alibaba_gpu_2020_results_tasks1_6.md` |
 | Fallback limit on Hybrid (added 16 Nov 2026) | `src/baselines/alibaba_gpu_2020.py` `add_baseline_recommendations` (fallback to request below `min_runs`); `src/models/alibaba_gpu_2020_final_test.py` (Hybrid safeguard = `rec_*_selected`); 11,036 of 44,053 test memory rows from Chapter 5 Table 5.4 |
 
 ### 4.2.2 Machine Learning Forecasting
@@ -71,7 +69,7 @@
 |---|---|
 | Writing source | System guide §9 (ML candidates, ranking, "Why ML selection is accuracy-first"), §10.2 (pre-execution features) |
 | Google features | `data/processed/google_subset_v1/ml_feature_manifest.json` (from `src/features/feature_config.py` — `OCCURRENCE_FEATURE_COLS`, L147): 24 features (occurrence requests, execution count, request variety, prior completed occurrence count, history count/mean/std/P90/P95/P99 for CPU peak, memory peak and runtime); 8 leaky columns and 3 leaky prefixes excluded; NaN kept for models with native missing support, no imputation; `log1p` target; labels used only if the next occurrence starts within the learnable period |
-| Google tuning and selection | `05_evaluateRecommendations.ipynb`; `reports/results/google_subset/n05_ml_metadata.json` (`tuning`, `selection_rule`: lowest validation RMSE on `log1p`, tie-break raw MAE); `src/features/ml_prep.py` — `purged_time_series_folds` (L359), `select_label_period_rows` (L331) |
+| Google tuning and selection | `05_evaluateRecommendations.ipynb`; `reports/results/google_subset/task10_correction/n05_ml_metadata.json` (`tuning`, `selection_rule`: lowest validation RMSE on `log1p`, tie-break raw MAE); `src/features/ml_prep.py` — `purged_time_series_folds` (L359), `select_label_period_rows` (L331) |
 | Alibaba features | Task 7 issue "Features" (requests, Task 4 history counts, Task 6 history statistics, GPU type only if a canonical pre-execution field; explicit never-use list passed to `validate_features`; missing-indicator column per history statistic before zero fill) |
 | Alibaba models and selection | Task 7 issue "Candidate Models", "Validation-Only Selection" (fit on train, score on validation, no CV search); refit on train plus validation (Phase 3) |
 | Code: leakage check | `src/features/ml_prep.py` — `validate_features` (L113), `prepare_xy` (L27) |
@@ -85,7 +83,7 @@
 |---|---|
 | Writing source | System guide §8.1, §8.4 (safeguard and missing-safeguard rows), §9 |
 | Code | `src/policies/hybrid.py` — `hybrid_recommendation` (L22): `np.fmax`, returns a `safeguard_missing` flag |
-| Google | `reports/results/google_subset/decision_manifest.json` → `hybrid_rule`, `hybrid_fallback`, `hybrid_rule_rationale` ("fixed in advance, not tuned on validation"), `supplementary_policies.Hybrid_P99`; `06_finalPolicyComparison.ipynb` |
+| Google | `reports/results/google_subset/task10_final_test/decision_manifest.json` → `hybrid_rule`, `hybrid_fallback`, `hybrid_rule_rationale` ("fixed in advance, not tuned on validation"), `supplementary_policies.Hybrid_P99`; `06_finalPolicyComparison.ipynb` |
 | Alibaba | Task 7 issue Phase 2 (one fixed rule, no variants; validation predictions from train-only models) |
 | Assumptions | P-9 (Hybrid starts from `max(ML, P95)`) |
 

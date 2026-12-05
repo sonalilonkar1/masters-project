@@ -1,7 +1,5 @@
 # Chapter 5 Source Map: Project Implementation
 
-> **Google sources updated 2026-12-05 (Task 10, decisions D-1 and D-3).** The chapter's Google numbers now come from the corrected run: `reports/results/google_subset/task10_correction/` (split-isolated targets, validation on 225 occurrences, ML validation) and `reports/results/google_subset/task10_final_test/` (decision manifest, final test, figures). Google entries below that cite `reports/results/google_subset/tables/`, `decision_manifest.json`, `n04_metadata.json` or `n05_ml_metadata.json` at the top of that folder, or quote 329 validation occurrences, describe the 29 Oct 2026 run, which is kept as the superseded record.
-
 **Purpose:** for each Chapter 5 section, the code, notebooks, scripts, artifacts and measured outputs to use. Chapter 5 describes **how the system was built and what it produced**: modules, functions, execution steps and measured counts. The reasons behind each choice are in Chapter 4 and are referenced, not repeated. Test design and results belong in Chapter 6, and evaluation results in Chapter 7.
 
 **Scope rules**
@@ -35,7 +33,7 @@
 
 ### 5.1.2 Execution Reconstruction and Dataset-Specific Temporal Features
 
-**What the section says:** how runs are reconstructed and placed in time. Google: Notebook 02 builds execution episodes (`collection_id` + `instance_index`, new episode when the gap exceeds the five-minute window), Notebook 03 builds occurrences and point-in-time history, Notebook 04 applies the chronological split and builds next-occurrence targets. Alibaba: roles and instances are built inside the adapter; `build_targets` adds splits, history counts and split-isolated targets.
+**What the section says:** how runs are reconstructed and placed in time. Google: Notebook 02 builds execution episodes (`collection_id` + `instance_index`, new episode when the gap exceeds the five-minute window), Notebook 03 builds occurrences and point-in-time history, Notebook 04 applies the chronological split and then builds next-occurrence targets inside each split (Task 10; `target_null_reason = next_occurrence_in_other_split` for targets in another split). Alibaba: roles and instances are built inside the adapter; `build_targets` adds splits, history counts and split-isolated targets.
 
 | Kind | Source |
 |---|---|
@@ -81,7 +79,7 @@
 | Alibaba statistics | `src/baselines/alibaba_gpu_2020.py` — `_resource_statistics` (L103; `np.percentile`, `PERCENTILE_METHOD = "linear"` L96), `compute_history_statistics` (L140), `attach_history_statistics` (L187) |
 | Alibaba selection and lock | `build_validation_comparison` (L422), `select_baseline` (L469), `build_locked_recommendations` (L530), `build_sensitivity_tables` (L656); `scripts/run_alibaba_gpu_2020_baselines.py` — `verify_targets` (L92), `run` (L157); outputs `history_statistics.parquet`, `validation_comparison.csv`, `baseline_selection.json`, `recommendations_{train,validation,test}.parquet`, `sensitivity_validation.csv` |
 | Google | `03_buildProfilesAndMetrics.ipynb` "Build Historical Resource Features" (pandas `quantile`, linear); `04_splitAndBaselines.ipynb` "Build Validation Candidates", "Evaluate All Validation Configurations", "Validation-Only Baseline Selection", "Generate Final Baselines" |
-| Measured results | Google: P99 at `min_runs = 1` (`reports/results/google_subset/n04_metadata.json`, `tables/baseline_validation_comparison.csv`). Alibaba: P99 at `min_runs = 10` (`reports/results/alibaba_gpu_2020/alibaba_gpu_2020_results_tasks1_6.md`) |
+| Measured results | Google: P99 at `min_runs = 1` (`reports/results/google_subset/task10_correction/n04_metadata.json`, `reports/results/google_subset/task10_correction/baseline_validation_comparison.csv`; unchanged from the 29 Oct run). Alibaba: P99 at `min_runs = 10` (`reports/results/alibaba_gpu_2020/alibaba_gpu_2020_results_tasks1_6.md`) |
 | Design reference | Chapter 4, §4.2.1 |
 
 ### 5.2.3 Cold-Start Handling and Fallbacks
@@ -92,7 +90,7 @@
 |---|---|
 | Code | `add_baseline_recommendations` (L247: `use_history = (count >= min_runs) & statistic.notna()`); `_resource_statistics` (empty history → NaN); `src/policies/hybrid.py` — `hybrid_recommendation` (L22, `safeguard_missing`) |
 | Google | `03_buildProfilesAndMetrics.ipynb` "Validate Cold Starts and Missing Values"; `06_finalPolicyComparison.ipynb` cell 8 ("Validation rows where Hybrid falls back to ML") |
-| Google counts (measured 29 Oct 2026, locked environment, `{train,val,test}_occurrences.parquet`) | Rows with no prior completed occurrence: 1,801 / 239 / 240 of 3,473 / 675 / 731. On the evaluation population (both targets: 1,983 / 329 / 259), P99@1 uses history for CPU 1,372 / 303 / 250 and memory 1,368 / 301 / 250; the rest fall back to Request (CPU 611 / 26 / 9, memory 615 / 28 / 9). Request is itself missing on 23 / 3 / 2 of these rows, so P95 and P99 are missing on 7 / 1 / 0 (CPU) and 9 / 1 / 0 (memory). Validation rows where Hybrid falls back to ML: CPU 1, memory 1 (matches Notebook 06 cell 8 output) |
+| Google counts (measured 5 Dec 2026 on the Task 10 corrected artifacts, locked environment, `{train,val,test}_occurrences.parquet`) | Rows with no prior completed occurrence: 1,801 / 239 / 240 of 3,473 / 675 / 731 (unchanged by the correction). On the evaluation population (both targets: 1,649 / 225 / 259), P99@1 uses history for CPU 1,174 / 214 / 250 and memory 1,172 / 213 / 250; the rest fall back to Request (CPU 475 / 11 / 9, memory 477 / 12 / 9). Request is itself missing on 13 / 3 / 2 of these rows, so P95 and P99 are missing on 3 / 1 / 0 (CPU) and 4 / 1 / 0 (memory). Validation rows where Hybrid falls back to ML: CPU 1, memory 1. The 29 Oct values (1,983 / 329 / 259 evaluated) were reproduced from the backed-up earlier artifacts with the same snippet |
 | How Table 5.3 is computed | Not saved in any output file; recompute with the locked environment (`~/venvs/traceadvisor-lock`) from `data/processed/google_subset_v1/{train,val,test}_occurrences.parquet`. Evaluated population = rows with both `target_cpu_next_occurrence_peak_ncu` and `target_memory_next_occurrence_peak_normalized` present. "From history" = `uses_history_{cpu,memory}_p99` true; "Request fallback" = false; "No value" = `rec_{cpu,memory}_p99` missing. Cold starts = `prior_completed_occurrence_count == 0` on all rows. Snippet below this table |
 | Alibaba counts | Table 5.4 from `alibaba_gpu_v2020_targets/` and `alibaba_gpu_v2020_baselines/` (counted 30 Oct 2026, after the final test); Hybrid fallback 0 from `ml/metadata.json` and `final_test/run_record.json` |
 
@@ -111,7 +109,7 @@ for split in ["train", "val", "test"]:
           "no value cpu/mem", int(pop.rec_cpu_p99.isna().sum()), int(pop.rec_memory_p99.isna().sum()))
 ```
 
-Expected output (29 Oct 2026): train 3473 / 1801 / 1983 / 1372 1368 / 611 615 / 7 9; val 675 / 239 / 329 / 303 301 / 26 28 / 1 1; test 731 / 240 / 259 / 250 250 / 9 9 / 0 0.
+Expected output (5 Dec 2026, corrected artifacts): train 3473 / 1801 / 1649 / 1174 1172 / 475 477 / 3 4; val 675 / 239 / 225 / 214 213 / 11 12 / 1 1; test 731 / 240 / 259 / 250 250 / 9 9 / 0 0. On the 29 Oct artifacts: train 3473 / 1801 / 1983 / 1372 1368 / 611 615 / 7 9; val 675 / 239 / 329 / 303 301 / 26 28 / 1 1; test unchanged.
 
 ## 5.3 Machine Learning Recommender
 
@@ -131,8 +129,8 @@ Expected output (29 Oct 2026): train 3473 / 1801 / 1983 / 1372 1368 / 611 615 / 
 
 | Kind | Source |
 |---|---|
-| Google | `05_evaluateRecommendations.ipynb` cells 16–20 (`GridSearchCV` with `purged_time_series_folds`, `GroupKFold` robustness); `reports/results/google_subset/n05_ml_metadata.json` (`tuning.param_grids`, `selection_rule`, `selected_models`, `refit`); `decision_manifest.json` (`ml_locked_params`: Random Forest for CPU and memory, `n_estimators = 300`, `max_features = "sqrt"`, `min_samples_leaf = 10`, `max_depth` 10 (CPU) / 6 (memory), `random_state = 42`) |
-| Google tuning record | `reports/results/google_subset/tables/ml_tuning_results.csv` (150 rows: 75 configurations per resource) |
+| Google | `05_evaluateRecommendations.ipynb` cells 16–20 (`GridSearchCV` with `purged_time_series_folds`, `GroupKFold` robustness); `reports/results/google_subset/task10_correction/n05_ml_metadata.json` (`tuning.param_grids`, `selection_rule`, `selected_models`, `refit`: 1,898 CPU / 1,874 memory rows); `reports/results/google_subset/task10_final_test/decision_manifest.json` (`ml_locked_params`: Random Forest for CPU and memory, `n_estimators = 300`, `max_features = "sqrt"`, `min_samples_leaf = 10`, `max_depth` 10 (CPU) / 6 (memory), `random_state = 42`) |
+| Google tuning record | `reports/results/google_subset/tables/ml_tuning_results.csv` (150 rows: 75 configurations per resource; byte-identical after the Task 10 correction) |
 | Alibaba | `scripts/run_alibaba_gpu_2020_ml.py`; `src/models/alibaba_gpu_2020_candidates.py`, `alibaba_gpu_2020_select.py`; `reports/results/alibaba_gpu_2020/ml/model_selection.json` |
 | Design reference | Chapter 4, §4.2.2 |
 
@@ -142,7 +140,7 @@ Expected output (29 Oct 2026): train 3473 / 1801 / 1983 / 1372 1368 / 611 615 / 
 
 | Kind | Source |
 |---|---|
-| Google | `reports/results/google_subset/tables/ml_validation_model_comparison.csv`; `reports/results/google_subset/tables/ml_cv_summary.csv` (time-ordered and `GroupKFold` mean and spread: RF CPU 0.839 ± 0.054 vs 0.781 ± 0.285); Notebook 05 cell 26 summary |
+| Google | `reports/results/google_subset/task10_correction/ml_validation_model_comparison.csv` (225 validation occurrences); `reports/results/google_subset/tables/ml_cv_summary.csv` (byte-identical after the correction) (time-ordered and `GroupKFold` mean and spread: RF CPU 0.839 ± 0.054 vs 0.781 ± 0.285); Notebook 05 cell 26 summary |
 | Alibaba | `reports/results/alibaba_gpu_2020/ml/candidate_models.csv` (Table 5.6) |
 
 ## 5.4 Hybrid Safeguard Recommender *(retitle from "Hybrid Risk-Aware Recommender")*
@@ -165,7 +163,7 @@ Expected output (29 Oct 2026): train 3473 / 1801 / 1983 / 1372 1368 / 611 615 / 
 |---|---|
 | Metrics | `src/evaluation/metrics.py` — `cpu_violation` (L16), `memory_violation` (L42), `any_resource_violation` (L68), `bounded_utilization` (L118), `waste` (L189), `shortfall` (L222) |
 | Evaluator | `src/evaluation/evaluator.py` — `RecommendationEvaluator` (L31), `_mask_unsupported_resources` (L59), `evaluate` (L84), `summarize` (L302), `summary_metadata` (L475), `_validate_profile_view` (L538), `evaluate_canonical` (L645) |
-| Common population | Alibaba `freeze_common_validation_population` (L374); Google Notebook 04 metadata `common_validation_population` (329 occurrences) |
+| Common population | Alibaba `freeze_common_validation_population` (L374); Google Notebook 04 metadata `common_validation_population` (225 occurrences; `task10_correction/n04_metadata.json`) |
 | Callers | Google Notebooks 04–06 (`RecommendationEvaluator()`); Alibaba `evaluate_policy` (L339) with `ALIBABA_GPU_2020_CAPABILITIES` |
 | Tests | `tests/test_evaluation.py` (17), `tests/test_evaluator_contract.py` (32) |
 | Design reference | Chapter 4, §4.3 |
@@ -180,7 +178,7 @@ Expected output (29 Oct 2026): train 3473 / 1801 / 1983 / 1372 1368 / 611 615 / 
 | Google files (`google_subset_v1/`) | `google_subset_observations_v1.parquet`, `google_subset_executions_v1.parquet`, `job_profiles_google_subset_history_v1.parquet`, `{train,val,test}_occurrences.parquet`, `metadata.json`, `baseline_validation_comparison.csv`, `ml_feature_manifest.json`, `ml_tuning_results.csv`, `ml_cv_summary.csv`, `ml_validation_model_comparison.csv`, `n05_locked_models/`, `{val,test}_ml_predictions.parquet`, `validation_policy_comparison.csv`, `decision_manifest.json`, `final_test_policy_comparison.csv`, `final_test_row_level.parquet`, `final_test_run_metadata.json` |
 | Alibaba files | Canonical: `role_occurrence.parquet`, `instance.parquet`, `rejected.parquet`, `metadata.json`, `count_report.md`, `SHA256SUMS`. Targets: `{train,validation,test}.parquet`, `metadata.json`, `SHA256SUMS`. Baselines: `history_statistics.parquet`, `validation_comparison.csv`, `baseline_selection.json`, `recommendations_{train,validation,test}.parquet`, `sensitivity_validation.csv`, `metadata.json`, `SHA256SUMS`. ML: `decision_manifest.json`, `model_selection.json`, `candidate_models.csv`, `validation_policy_comparison.csv`, `feature_order.json`, `cpu_model.joblib`, `memory_model.joblib`, `validation_ml_hybrid_predictions.parquet`, `metadata.json`, `SHA256SUMS`, `final_test_runs.jsonl` (written by the final test). Final test: `final_test_policy_comparison.csv`, `final_test_sensitivity.csv`, `final_test_predictions.parquet`, `run_record.json`, `metadata.json`, `SHA256SUMS` |
 | Integrity | `scripts/build_alibaba_gpu_2020_canonical.py` — `verify_output` (L327), `publish` (L397), `build_info` (L163); `SHA256SUMS` in every Alibaba output folder |
-| Google lock | `06_finalPolicyComparison.ipynb` cells 17 and 19 (manifest from a clean committed tree, input SHA-256, notebook code hash, refusal checks); `reports/results/google_subset/decision_manifest.json`, `final_test_run_metadata.json` |
+| Google lock | `06_finalPolicyComparison.ipynb` cells 17 and 19 (manifest from a clean committed tree, input SHA-256, notebook code hash, refusal checks); `reports/results/google_subset/task10_final_test/decision_manifest.json`, `reports/results/google_subset/task10_final_test/final_test_run_metadata.json` (frozen and run at `450b5b6`, 5 Dec 2026) |
 | Committed results | `reports/results/google_subset/` (report, manifest, run metadata, five tables); `reports/results/alibaba_gpu_2020/` |
 | Environment | `requirements-lock.txt` (Python 3.12, pandas 2.3.3, scikit-learn 1.9.1, xgboost 3.4.1, …) |
 | Presentation | REST API and web frontend: no code yet; keep general |
