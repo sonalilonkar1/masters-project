@@ -136,6 +136,7 @@
         "expected_artifacts": {
           "decision_manifest": "adecf9282b6ba29b552b2ac6adf7c79b38ff55d5c3187a24ee4c0b2d29d05d62",
           "metadata": "7d54819067f9477f048ec8e6a83186fc9e23fe07c830d1b6699bca8a73d951b6",
+          "output_checksums": "bb314bb1bc4fcf7929c2c7ab7147ea802ba71e5e61bfb75e4ef73cc7166bcce8",
           "results": "4ac02722329591b608adb63461bd471c9f6f099857edfeaf7d8466bb3976837e",
           "run_record": "a51222443b0f5fbd6bbd97fc81504e0e5c46cc8a4d25adbd58e39b561eca1e52"
         },
@@ -144,6 +145,7 @@
           "The small validation population limits confidence in model and policy selection."
         ],
         "metadata": "reports/results/google_subset/task10_correction/n04_metadata.json",
+        "output_checksums": "reports/results/google_subset/task10_final_test/SHA256SUMS",
         "producer_dataset_id": "google_subset_v1",
         "reason": "Google results are the Task 10 corrected final test: split-isolated targets (decision D-1) and one final-test run on frozen decisions (decision D-3). The earlier 29 Oct 2026 final test is superseded. F7/F8 limitations remain.",
         "results": "reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv",
@@ -388,7 +390,7 @@
         "path": "src/reporting/artifact_provenance.py",
         "path_base": "executing_checkout",
         "role": "published_evidence_validator",
-        "sha256": "fc9ab34d7cc8530f41dce7c2c0602f73dc9bc09a08df02627774d5e4803f41ae"
+        "sha256": "2db3605b92e1ee537ebd51f8745a5f4459fb471990d14bd8fe0439c0e4a2a5f1"
       },
       {
         "path": "src/reporting/summary_validation.py",
@@ -400,7 +402,7 @@
         "path": "src/reporting/metadata_schema.py",
         "path_base": "executing_checkout",
         "role": "report_metadata_schema",
-        "sha256": "41d32436537c94c0509e9e48934c1b2295ffb8b0ee99e9fbb982794679cbeb50"
+        "sha256": "ea8b966684f5b43ece47d34ddd9c58eb75ef47f552bb3be4b8d9ca3cdb731283"
       },
       {
         "path": "scripts/verify_alibaba_gpu_2020_artifacts.py",
@@ -556,11 +558,11 @@
     },
     {
       "path": "report_provenance.json",
-      "sha256": "ab737ec177a6e4d39bb597d31b3986e3eee776b790ef77e798e770f38df19411"
+      "sha256": "2f25016ea0c1e0e3042e5468398604a15103e0bcc2cc88c9ef4226b9a91bac30"
     },
     {
       "path": "report_sources.csv",
-      "sha256": "8f07b8f42709d34852e3114909de4b788c2552e6d6a2c1cc026d4f8d6bde44e6"
+      "sha256": "7207c25a463c297c1828c036c0568959de232034324962bce0936578e94eed9e"
     },
     {
       "path": "reporting_decisions.csv",
@@ -735,6 +737,11 @@
       "path": "reports/results/google_subset/task10_final_test/README.md",
       "path_base": "input_artifact_root",
       "sha256": "c7e6066d5474acc848929152dc38041ec2ff33a0a8399e476fd6cd729b680240"
+    },
+    {
+      "path": "reports/results/google_subset/task10_final_test/SHA256SUMS",
+      "path_base": "input_artifact_root",
+      "sha256": "bb314bb1bc4fcf7929c2c7ab7147ea802ba71e5e61bfb75e4ef73cc7166bcce8"
     },
     {
       "path": "reports/results/google_subset/task10_final_test/decision_manifest.json",

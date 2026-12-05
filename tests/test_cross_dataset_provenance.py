@@ -123,3 +123,25 @@ def test_google_corrected_final_test_requires_isolated_targets_and_final_freeze(
     validate_google_evidence(spec, *reader(overrides=overrides), "retain_provisional")
     with pytest.raises(ValueError, match=match):
         validate_google_evidence(spec, *reader(overrides=overrides), GOOGLE_CORRECTED)
+
+
+@pytest.mark.parametrize("mix", ["october_run", "october_results", "no_output_checksums"])
+def test_google_corrected_final_test_rejects_files_from_another_run(mix):
+    # Review of PR #137: corrected metadata combined with 29 Oct run files, each
+    # with its own valid checksum, must not validate as the corrected run.
+    spec = configuration()["datasets"]["google_clusterdata2019"]
+    october = {"decision_manifest": "reports/results/google_subset/decision_manifest.json",
+               "run_record": "reports/results/google_subset/final_test_run_metadata.json",
+               "results": "reports/results/google_subset/tables/final_test_policy_comparison.csv"}
+    if mix == "october_run":
+        keys, match = october, "frozen in the decision manifest"
+    elif mix == "october_results":
+        keys, match = {"results": october["results"]}, "results does not match the run's output checksums"
+    else:
+        keys, match = {}, "output checksums"
+        del spec["output_checksums"], spec["expected_artifacts"]["output_checksums"]
+    for key, path in keys.items():
+        spec[key] = path
+        spec["expected_artifacts"][key] = digest((ROOT / path).read_bytes())
+    with pytest.raises(ValueError, match=match):
+        validate_google_evidence(spec, *reader(), GOOGLE_CORRECTED)

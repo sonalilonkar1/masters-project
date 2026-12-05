@@ -336,15 +336,19 @@ def validate_google_evidence(spec, read_json, read_input, outcome=None):
 
     Legacy outcomes are reported with F3/F4 contamination. The corrected
     outcome additionally requires a final decision manifest and split-isolated
-    Notebook 04 metadata; it checks those recorded facts, not the correction itself.
+    Notebook 04 metadata, and binds metadata, manifest, run record and results
+    to one run, so files from different runs cannot be combined. It checks those
+    recorded facts, not the correction itself.
     """
     require(spec.get("producer_dataset_id") == "google_subset_v1", "Google producer alias mismatch")
     expected = spec.get("expected_artifacts")
-    require(isinstance(expected, dict) and set(expected) == {"metadata", "results", "run_record", "decision_manifest"},
+    required = {"metadata", "results", "run_record", "decision_manifest"}
+    require(isinstance(expected, dict) and set(expected) in (required, required | {"output_checksums"}),
             "Google frozen source digests required")
+    raws = {}
     for key, checksum in expected.items():
-        raw, _ = read_input(spec[key])
-        require(digest(raw) == checksum, f"Google {key}: frozen source checksum mismatch")
+        raws[key], _ = read_input(spec[key])
+        require(digest(raws[key]) == checksum, f"Google {key}: frozen source checksum mismatch")
     decision, decision_ref = read_json(spec["decision_manifest"])
     record, _ = read_json(spec["run_record"])
     require(decision.get("dataset") == spec["producer_dataset_id"], "Google decision dataset mismatch")
@@ -361,6 +365,7 @@ def validate_google_evidence(spec, read_json, read_input, outcome=None):
         metadata, _ = read_json(spec["metadata"])
         require(metadata.get("target_split_isolation") is True,
                 "Google corrected final test requires split-isolated Notebook 04 metadata")
+        _require_google_run_binding(spec, raws, decision, record)
         limitations = [f7_f8, "Corrected under Task 10 (D-1, D-3); the 29 Oct 2026 final test is kept unchanged "
                               "as the superseded earlier record."]
     else:
@@ -374,6 +379,30 @@ def validate_google_evidence(spec, read_json, read_input, outcome=None):
             "external_physical_artifact_bytes": "UNVERIFIED: not inspected by reporting",
             "scientific_inference_reproduction": "UNVERIFIED", "historical_exactly_once_execution": "not independently observed",
             "limitations": limitations}
+
+
+def _require_google_run_binding(spec, raws, decision, record):
+    """Bind the Notebook 04 metadata, results CSV and run record to the frozen manifest.
+
+    The manifest records the metadata checksum among its frozen inputs; the run's
+    SHA256SUMS records the manifest, run record and results written by Notebook 06.
+    """
+    require("output_checksums" in raws, "Google corrected final test requires the run's output checksums")
+    frozen = [checksum for path, checksum in decision.get("input_sha256", {}).items()
+              if path.endswith("/metadata.json")]
+    require(frozen == [digest(raws["metadata"])],
+            "Google metadata does not match the input frozen in the decision manifest")
+    require(record.get("outputs", {}).get("policy_comparison") == spec["results"].rsplit("/", 1)[-1],
+            "Google results file is not the run record's policy comparison")
+    listed = {}
+    for line in raws["output_checksums"].decode("utf-8").splitlines():
+        checksum, _, path = line.strip().partition("  ")
+        if path:
+            listed[path.rsplit("/", 1)[-1]] = checksum
+    for key in ("decision_manifest", "run_record", "results"):
+        name = spec[key].rsplit("/", 1)[-1]
+        require(listed.get(name) == digest(raws[key]),
+                f"Google {key} does not match the run's output checksums")
 
 
 def trace_metric_cells(contents, config, read_input):
