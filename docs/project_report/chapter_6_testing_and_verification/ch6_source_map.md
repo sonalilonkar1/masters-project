@@ -125,7 +125,7 @@ Chronological splits, point-in-time histories, feature restrictions, and final-t
 
 ### 5. Dataset-specific differences
 
-Google forbids equal-start histories and allows successor labels across split boundaries. Alibaba permits deterministic completed zero-duration predecessors at tied submissions and isolates successor labels by split. Both support completed historical observations from earlier partitions; this is online historical context, not a frozen training-only history. Alibaba's test-target access restrictions are enforced by scripts; Google's final scoring controls live in notebooks.
+Google forbids equal-start histories; Alibaba permits deterministic completed zero-duration predecessors at tied submissions. Both now isolate successor labels by split (Google since the Task 10 correction). Both support completed historical observations from earlier partitions; this is online historical context, not a frozen training-only history. Alibaba's test-target access restrictions are enforced by scripts; Google's final scoring controls live in notebooks.
 
 ### 6. Missing evidence or unresolved issues
 

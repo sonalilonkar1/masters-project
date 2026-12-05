@@ -97,7 +97,7 @@
 | Code: metrics | `src/evaluation/metrics.py` — `cpu_violation` (L16), `memory_violation` (L42), `any_resource_violation` (L68), `bounded_utilization` (L118; capped, NaN when recommendation ≈ 0), `waste` (L189), `shortfall` (L222) |
 | Code: evaluator | `src/evaluation/evaluator.py` — `RecommendationEvaluator` (L31; `reports_any_resource`), `evaluate` (L84), `summarize` (L302), `summary_metadata` (L475), `evaluate_canonical` (L645) |
 | Common population | Google: both targets available (`decision_manifest.json` → `evaluation_population`; Notebook 04 metadata `common_validation_population`). Alibaba: at least one target available, per-resource denominators (`freeze_common_validation_population`, L374) |
-| Sensitivity | Alibaba `build_sensitivity_tables` (L656; same-second, multi-instance, group-weighted); Google target-period sensitivity (`tables/validation_policy_comparison_target_period_sensitivity.csv`) |
+| Sensitivity | Alibaba `build_sensitivity_tables` (L656; same-second, multi-instance, group-weighted); Google target-period sensitivity (`reports/results/google_subset/task10_final_test/tables/validation_policy_comparison_target_period_sensitivity.csv`; equals the main validation table after the Task 10 correction) |
 | Lock and final test | Google `decision_manifest.json`, `final_test_run_metadata.json`; Task 7 issue Phases 3–4 |
 | Decisions and assumptions | D-19; P-4, P-5, P-8, P-10 |
 | Possible figure | Lock and one-time final test (system guide §10.1) |
@@ -125,4 +125,4 @@
 | 4 | Common population differs | Google requires both targets; Alibaba requires at least one, with per-resource denominators | State in 4.3 |
 | 5 | ML ranking order (D1) | System guide §9 and the D-19 edit: accuracy first. Task 7 issue D-2: violation first | Write accuracy first, as in the system guide; checked against the merged Task 7 code on 30 Oct 2026 |
 | 6 | Section title 4.2.3 | "Hybrid Risk-Aware Layer": there is no risk level or safety-buffer setting; the risk control is the baseline floor | Keep the title but define "risk-aware" as the baseline floor, or retitle to "Hybrid Safeguard Layer" |
-| 7 | Google split boundary | Google targets may cross splits (104 of 330 validation targets in the test period); Alibaba targets are split-isolated | Explain as a design difference and known limitation in 4.1, consistent with Chapter 2 |
+| 7 | Google split boundary | Both datasets now have split-isolated targets. Google targets first crossed splits (104 of 330 validation targets in the test period); Task 10 corrected this (D-1) and reran the final test once (D-3) | State the rule for both datasets in 4.1.7 and point to the correction in Section 7.5 |
