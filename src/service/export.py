@@ -52,7 +52,7 @@ ALIBABA_INPUTS = (
     "data/processed/alibaba_gpu_v2020_baselines/recommendations_test.parquet",
 )
 
-GOOGLE_DECISION_MANIFEST = "reports/results/google_subset/decision_manifest.json"
+GOOGLE_DECISION_MANIFEST = "reports/results/google_subset/task10_final_test/decision_manifest.json"
 GOOGLE_INPUTS = (
     "data/processed/google_subset_v1/test_occurrences.parquet",
     "data/processed/google_subset_v1/test_ml_predictions.parquet",
@@ -619,7 +619,7 @@ def export_alibaba(
 
 # --- Bundle contents -------------------------------------------------------------
 
-GOOGLE_SUMMARY_CSV = "reports/results/google_subset/tables/final_test_policy_comparison.csv"
+GOOGLE_SUMMARY_CSV = "reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv"
 ALIBABA_SUMMARY_CSV = "reports/results/alibaba_gpu_2020/final_test/final_test_policy_comparison.csv"
 ALIBABA_ML_DECISION_MANIFEST = "reports/results/alibaba_gpu_2020/ml/decision_manifest.json"
 FALLBACK_POLICIES = ("Mean", "P90", "P95", "P99", "Hybrid")
@@ -630,8 +630,6 @@ DATASET_CAVEATS = {
         "but cannot be converted to cores or gigabytes.",
         "User and job names are hashed in the trace, so workload names are identifiers, not readable names.",
         # The Task 12 limitations for Google (reports/results/cross_dataset_final/limitations.md).
-        "Some training and validation targets came from runs in a later split, so validation and the model and "
-        "policy selection made on it were contaminated (findings F3 and F4); these are not leakage-safe final results.",
         "Abnormal or incomplete records and aggregation across machines remain limitations (findings F7 and F8).",
         "The data is a subset of the trace, which limits how far the results generalize to the full ClusterData2019 trace.",
         "The validation population is small, which limits confidence in the choice of model and policy.",

@@ -23,7 +23,7 @@ from src.service.contract import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CAPABILITY_CONFIG_PATH = REPO_ROOT / "config" / "dataset_capabilities.json"
 SUMMARY_CSVS = {
-    GOOGLE: REPO_ROOT / "reports/results/google_subset/tables/final_test_policy_comparison.csv",
+    GOOGLE: REPO_ROOT / "reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv",
     ALIBABA: REPO_ROOT / "reports/results/alibaba_gpu_2020/final_test/final_test_policy_comparison.csv",
 }
 

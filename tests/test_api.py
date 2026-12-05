@@ -63,7 +63,8 @@ def test_datasets_units_semantics_and_order(client):
     assert alibaba["min_runs"] == 10 and datasets[GOOGLE]["min_runs"] == 1
     assert [r["resource"] for r in datasets[GOOGLE]["resources"]] == ["cpu", "memory"]
     assert datasets[GOOGLE]["population"]["workloads"] == 2
-    assert any("F3 and F4" in caveat for caveat in datasets[GOOGLE]["caveats"])
+    assert any("F7 and F8" in caveat for caveat in datasets[GOOGLE]["caveats"])
+    assert not any("F3 and F4" in caveat for caveat in datasets[GOOGLE]["caveats"])
 
 
 def test_risk_levels(client):
