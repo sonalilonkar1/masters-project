@@ -73,7 +73,7 @@ Findings from `docs/data/google_subset_pipeline_analysis.md`:
 
 ## Detailed Implementation Tasks
 
-*Status 2026-12-03: sections 1–5 and 7 and the required tests are done in PR #132 (Task 10 PR 1). Section 6 is done except the report and downstream updates. Section 8 (Notebook 06, decision D-3) is open.*
+*Status 2026-12-03: sections 1–5 and 7 and the required tests are done in PR #132 (Task 10 PR 1). Section 6 is done except the report and downstream updates. Status 2026-12-05: D-3 approved; section 8 is done on `task10-path-a-google-final-test` (results in `reports/results/google_subset/task10_final_test/`).*
 
 ### 1. Target and Split Correction
 
@@ -118,7 +118,7 @@ Findings from `docs/data/google_subset_pipeline_analysis.md`:
 
 ### 8. Google Final Evaluation (Decision D-3)
 
-- [ ] If approved, add the Notebook 06 policy-scoring step named in the Notebook 05 handoff, which scores the locked Google policies on test once.
+- [x] If approved, add the Notebook 06 policy-scoring step named in the Notebook 05 handoff, which scores the locked Google policies on test once. *Notebook 06 frozen and run once at `450b5b6` on the corrected artifacts; reported as a new run in `reports/results/google_subset/task10_final_test/`.*
 
 ## Required Tests
 
@@ -160,13 +160,13 @@ Findings from `docs/data/google_subset_pipeline_analysis.md`:
 | ID | Decision | Outcome | Approval |
 |---|---|---|---|
 | D-1 | Target-isolation rule for Google | **Approved.** Split isolation applies to train, validation and test. A target whose next occurrence lies in another split is null (`target_null_reason = "next_occurrence_in_other_split"`). For training rows this means that a target whose true next occurrence lies in the validation or test period is null, so no model learns from a later-period label. This also removes those labels from the locked train + validation refit (210 CPU and 208 memory rows). | Approved by the project team on 2026-12-03; recorded by Shivani Jariwala (task owner) in PR #132 |
+| D-3 | Google final evaluation (Notebook 06) | **Approved (Path A in `task10_downstream_updates.md`).** Notebook 06 freezes the decisions on the corrected artifacts and runs the Google final test once, reported as a new run. The 29 Oct 2026 final test is kept unchanged as the superseded earlier record. Task 12 records the Google outcome `corrected_final_test`. | Approved by the project team on 2026-12-05 |
 
 ## Unresolved Decisions
 
 | ID | Decision | Recommendation |
 |---|---|---|
 | D-2 | Google profile `target_split_isolation` value | Raise a one-line separate issue to set it to `true` once the correction merges, so the profile matches the artifacts |
-| D-3 | Google final evaluation (Notebook 06) | Include it as a second PR, because Task 12 needs leakage-safe Google final-test results |
 | D-4 | F7 and F8 | Raise as separate decisions; not part of this task |
 
 ## Risks

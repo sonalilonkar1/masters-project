@@ -1,9 +1,11 @@
 {
   "schema_version": 1,
   "dataset_id": "google_clusterdata2019",
-  "status": "decision_pending",
-  "outcome": "pending",
-  "summary": "No documented team approval supplied. Decision remains pending.",
+  "status": "documented_outcome",
+  "outcome": "corrected_final_test",
+  "summary": "Documented reporting outcome for google_clusterdata2019: corrected_final_test.",
   "evidence_path": "config/reporting_decisions/google_clusterdata2019.evidence.json",
-  "evidence_sha256": "b209a7b45ca0abb0e64906a956b79c6ff7f766f4cc52ca8b323d787c7492de9c"
+  "evidence_sha256": "ebb7f8faa7b30b179f829c0ae88c7e31e2af20deb2943771e8a039f7b8a088be",
+  "approval_reference": "config/reporting_decisions/google_clusterdata2019.approval.json",
+  "approval_sha256": "4ec759bcd043146355572eda54c3bd79714525caf9d3c585bf16547543edb4e4"
 }

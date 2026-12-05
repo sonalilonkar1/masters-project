@@ -39,8 +39,9 @@ def test_final_reporting_preserves_identity_limitations_and_pending_decisions(tm
     assert "Run history" in text and "lock file" in text
     statuses = pd.read_csv(out / "dataset_status.csv").set_index("dataset_id")
     assert statuses.loc[report.ALIBABA, "report_status"] == "published_evidence_validated"
+    assert statuses.loc[report.GOOGLE, "report_status"] == "documented_outcome"
     assert all(statuses.loc[d, "report_status"] == "decision_pending" for d in
-               (report.GOOGLE, "azure_public_vm_v2", "alibaba_clustertrace2018"))
+               ("azure_public_vm_v2", "alibaba_clustertrace2018"))
     manifest = json.loads((out / "artifact_manifest.json").read_text())
     assert manifest["reporting_validation"] == "PASS" and manifest["project_completion"] is False
     assert {e["path"] for e in manifest["outputs"]} == {
@@ -105,9 +106,10 @@ def test_optional_datasets_have_no_invented_scientific_outputs(tmp_path, quick_f
     for dataset in ("azure_public_vm_v2", "alibaba_clustertrace2018"):
         assert not (out / dataset).exists()
     decisions = pd.read_csv(out / "reporting_decisions.csv").set_index("dataset_id")
-    assert decisions.loc[report.GOOGLE, "decision_status"] == "decision_pending"
+    assert decisions.loc[report.GOOGLE, "decision_status"] == "documented_outcome"
+    assert decisions.loc[report.GOOGLE, "outcome"] == "corrected_final_test"
     text = (out / "limitations.md").read_text()
-    assert "F3/F4" in text and "F7/F8" in text
+    assert "F3/F4" not in text and "F7/F8" in text
 
 
 @pytest.mark.parametrize("key", ["run_id", "code_commit", "decision_manifest_sha256"])
@@ -146,7 +148,7 @@ def test_invalid_scientific_summary_cannot_publish_final_bundle(tmp_path, defect
 
 def test_documented_outcome_cannot_use_actual_pending_record(tmp_path, quick_figures):
     cfg = config()
-    spec = cfg['datasets'][report.GOOGLE]
+    spec = cfg['datasets']['azure_public_vm_v2']
     spec.update(decision_status='documented_outcome', decision_summary='Claimed approval')
     with pytest.raises(ValueError, match='status contradicts'):
         report.build_report(cfg, ROOT, tmp_path / 'out', require_complete=True)

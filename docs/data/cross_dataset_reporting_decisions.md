@@ -5,7 +5,7 @@ does not authorize scientific reruns or make unresolved project decisions.
 
 | Dataset | Documented evidence | Final reporting decision |
 |---|---|---|
-| Google subset | Existing frozen results; Task 10 still requires correction or an explicit decision to retain earlier results | `decision_pending`; display existing results provisionally with F3/F4 contamination and F7/F8 limitations |
+| Google subset | Task 10 corrected final test (split-isolated targets, D-1; one-time Notebook 06 rerun, D-3, approved 2026-12-05) in `reports/results/google_subset/task10_final_test/` | `documented_outcome` `corrected_final_test`; report the corrected final test with F7/F8 limitations; the 29 Oct 2026 final test is kept as the superseded earlier record |
 | Azure VM | Feasibility study; no supplied Stage 2 results or formal go/stop outcome | `decision_pending`; feasibility evidence only; no evaluation scores |
 | Alibaba 2018 | Adapter code exists; Task 9 has no supplied demonstration outcome | `decision_pending`; scope evidence only; no recommendation results |
 | Alibaba GPU 2020 | Task 8 PR #121 merged with the published November 15 run | Use the authoritative published run for reporting, retaining upstream limitations and follow-ups |
@@ -19,7 +19,7 @@ Each dataset has a structured record in `config/reporting_decisions/`, selected
 by `decision_record` in the final configuration. Records identify the dataset,
 status, dataset-specific outcome, summary and SHA-256 of a structured evidence
 file. Configuration, record and evidence must agree. The current evidence files
-explicitly record absence of approval for the three pending datasets; they are
+explicitly record absence of approval for the two pending datasets; they are
 not approval documents.
 
 To finalize a pending dataset, an owner must supply actual documented approval,
@@ -27,9 +27,10 @@ record its reference in the structured evidence, and update the record and
 configuration together. The configured `decision_evidence` must name exactly the
 structured record’s hashed evidence file; background planning prose cannot serve
 as an alternate approval citation. Supported documented treatments are Google
-`retain_provisional`, Azure `feasibility_only`, and Alibaba 2018 `deferred`.
-A correction with new Google results requires a separate authoritative input
-integration; changing a decision flag cannot manufacture those results.
+`retain_provisional` or `corrected_final_test`, Azure `feasibility_only`, and
+Alibaba 2018 `deferred`. `corrected_final_test` additionally requires the
+configured Google inputs to be a final decision manifest and split-isolated
+Notebook 04 metadata; changing a decision flag cannot manufacture those results.
 Completed records use the canonical summary
 `Documented reporting outcome for <dataset_id>: <outcome>.` in configuration,
 record, evidence `basis`, and approval document. Pending or arbitrary prose is

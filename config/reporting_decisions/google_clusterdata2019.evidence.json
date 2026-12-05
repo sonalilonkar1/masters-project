@@ -1,6 +1,8 @@
 {
   "dataset_id": "google_clusterdata2019",
-  "status": "decision_pending",
-  "outcome": "pending",
-  "basis": "No documented team approval supplied. Decision remains pending."
+  "status": "documented_outcome",
+  "outcome": "corrected_final_test",
+  "basis": "Documented reporting outcome for google_clusterdata2019: corrected_final_test.",
+  "approval_reference": "config/reporting_decisions/google_clusterdata2019.approval.json",
+  "approval_sha256": "4ec759bcd043146355572eda54c3bd79714525caf9d3c585bf16547543edb4e4"
 }

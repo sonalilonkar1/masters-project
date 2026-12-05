@@ -10,24 +10,24 @@ Final project completion remains pending documented dataset decisions.
 
 ## google_clusterdata2019
 
-Existing frozen Google results are displayed with F3/F4 contamination and F7/F8 limitations. Reporting treatment is governed by the validated dataset decision record.
+Google results are the Task 10 corrected final test: split-isolated targets (decision D-1) and one final-test run on frozen decisions (decision D-3). The earlier 29 Oct 2026 final test is superseded. F7/F8 limitations remain.
 
 - Subset scale limits how far the Google results generalize to the full ClusterData2019 trace.
 - The small validation population limits confidence in model and policy selection.
 
-Task 10 before/after comparison: **pending approved artifacts**. Earlier results may contain cross-split targets and contaminated validation (F3/F4); they are not leakage-safe final results.
+Task 10 before/after comparison: `reports/results/google_subset/task10_correction/README.md`. Corrected final test: `reports/results/google_subset/task10_final_test/README.md`.
 
 ### cpu: peak outcomes
 
-Status: **decision_pending**. [Table](google_clusterdata2019/01_cpu.md) · [Figure](google_clusterdata2019/01_cpu.svg)
+Status: **documented_outcome**. [Table](google_clusterdata2019/01_cpu.md) · [Figure](google_clusterdata2019/01_cpu.svg)
 
 ### memory: peak outcomes
 
-Status: **decision_pending**. [Table](google_clusterdata2019/02_memory.md) · [Figure](google_clusterdata2019/02_memory.svg)
+Status: **documented_outcome**. [Table](google_clusterdata2019/02_memory.md) · [Figure](google_clusterdata2019/02_memory.svg)
 
 ### any_resource: peak outcomes
 
-Status: **decision_pending**. [Table](google_clusterdata2019/03_any_resource.md) · [Figure](google_clusterdata2019/03_any_resource.svg)
+Status: **documented_outcome**. [Table](google_clusterdata2019/03_any_resource.md) · [Figure](google_clusterdata2019/03_any_resource.svg)
 
 ## alibaba_gpu_v2020
 

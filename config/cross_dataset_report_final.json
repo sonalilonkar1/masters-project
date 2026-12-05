@@ -2,36 +2,40 @@
   "datasets": {
     "google_clusterdata2019": {
       "completion": "pipeline_artifacts_available",
-      "metadata": "reports/results/google_subset/n04_metadata.json",
-      "results": "reports/results/google_subset/tables/final_test_policy_comparison.csv",
-      "reason": "Existing frozen Google results are displayed with F3/F4 contamination and F7/F8 limitations. Reporting treatment is governed by the validated dataset decision record.",
+      "metadata": "reports/results/google_subset/task10_correction/n04_metadata.json",
+      "results": "reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv",
+      "reason": "Google results are the Task 10 corrected final test: split-isolated targets (decision D-1) and one final-test run on frozen decisions (decision D-3). The earlier 29 Oct 2026 final test is superseded. F7/F8 limitations remain.",
       "limitations": [
         "Subset scale limits how far the Google results generalize to the full ClusterData2019 trace.",
         "The small validation population limits confidence in model and policy selection."
       ],
       "evidence": [
-        "reports/results/google_subset/final_test_run_metadata.json",
-        "reports/results/google_subset/decision_manifest.json",
+        "reports/results/google_subset/task10_final_test/final_test_run_metadata.json",
+        "reports/results/google_subset/task10_final_test/decision_manifest.json",
+        "reports/results/google_subset/task10_final_test/README.md",
+        "reports/results/google_subset/task10_correction/README.md",
         "docs/data/google_subset_pipeline_analysis.md",
         "docs/planning/github_issues/task10_google_subset_corrections_and_rerun.md",
-        "reports/results/google_subset/n05_ml_metadata.json",
+        "reports/results/google_subset/task10_correction/n05_ml_metadata.json",
         "reports/results/google_subset/ml_feature_manifest.json"
       ],
-      "decision_status": "decision_pending",
-      "run_record": "reports/results/google_subset/final_test_run_metadata.json",
-      "decision_manifest": "reports/results/google_subset/decision_manifest.json",
+      "decision_status": "documented_outcome",
+      "run_record": "reports/results/google_subset/task10_final_test/final_test_run_metadata.json",
+      "decision_manifest": "reports/results/google_subset/task10_final_test/decision_manifest.json",
       "producer_dataset_id": "google_subset_v1",
       "expected_artifacts": {
-        "metadata": "71961278053bcaa6ab1f47e8af7e789bb0bc58faf3b7dc37bb1e0ce011afbb5b",
-        "results": "3a83f94ffc5e67675d85b7ff33ce6867e2067d0a6ca9231c825fffdd22c19219",
-        "run_record": "a933ac23889c9229650b98da71f714532ce21ff52ec30ae2d1f6aa3da25c2c39",
-        "decision_manifest": "0669ca5c3cdec70a1013c886fbce4c0efc3746b936b7b0748f106523d40fa775"
+        "metadata": "7d54819067f9477f048ec8e6a83186fc9e23fe07c830d1b6699bca8a73d951b6",
+        "results": "4ac02722329591b608adb63461bd471c9f6f099857edfeaf7d8466bb3976837e",
+        "run_record": "a51222443b0f5fbd6bbd97fc81504e0e5c46cc8a4d25adbd58e39b561eca1e52",
+        "decision_manifest": "adecf9282b6ba29b552b2ac6adf7c79b38ff55d5c3187a24ee4c0b2d29d05d62"
       },
       "decision_evidence": [
         "config/reporting_decisions/google_clusterdata2019.evidence.json"
       ],
       "decision_record": "config/reporting_decisions/google_clusterdata2019.json",
-      "decision_outcome": "pending"
+      "decision_outcome": "corrected_final_test",
+      "decision_summary": "Documented reporting outcome for google_clusterdata2019: corrected_final_test.",
+      "approval_reference": "config/reporting_decisions/google_clusterdata2019.approval.json"
     },
     "alibaba_gpu_v2020": {
       "completion": "pipeline_artifacts_available",

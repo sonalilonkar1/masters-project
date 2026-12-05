@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from src.reporting.artifact_provenance import digest, validate_alibaba_evidence, validate_final_configuration
+from src.reporting.artifact_provenance import (
+    GOOGLE_CORRECTED, digest, validate_alibaba_evidence, validate_final_configuration, validate_google_evidence,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -17,7 +19,9 @@ def test_final_configuration_preserves_pending_decisions_and_identity():
     config = configuration()
     validate_final_configuration(config)
     assert all(config["datasets"][d]["decision_status"] == "decision_pending" for d in
-               ("google_clusterdata2019", "azure_public_vm_v2", "alibaba_clustertrace2018"))
+               ("azure_public_vm_v2", "alibaba_clustertrace2018"))
+    google = config["datasets"]["google_clusterdata2019"]
+    assert google["decision_status"] == "documented_outcome" and google["decision_outcome"] == GOOGLE_CORRECTED
 
 
 @pytest.mark.parametrize("defect", ["identity", "dataset", "stage", "duplicate", "traversal", "decision"])
@@ -33,7 +37,7 @@ def test_final_configuration_rejects_ambiguous_or_unapproved_contract(defect):
     elif defect == "traversal":
         spec["artifact_bindings"][0]["manifest_path"] = "../decision_manifest.json"
     else:
-        config["datasets"]["google_clusterdata2019"]["decision_status"] = "documented_outcome"
+        config["datasets"]["azure_public_vm_v2"]["decision_status"] = "documented_outcome"
     with pytest.raises(ValueError):
         validate_final_configuration(config)
 
@@ -84,3 +88,38 @@ def test_task8_evidence_rejects_contradictions(defect):
     spec["verification_manifest_sha256"] = digest(overrides[path])
     with pytest.raises(ValueError):
         validate_alibaba_evidence(spec, *reader(overrides=overrides))
+
+
+def test_google_corrected_final_test_has_no_contamination_limitation():
+    spec = configuration()["datasets"]["google_clusterdata2019"]
+    corrected = validate_google_evidence(spec, *reader(), GOOGLE_CORRECTED)
+    assert corrected["final_population_size"] == 259
+    assert not any("F3/F4" in item for item in corrected["limitations"])
+    assert any("F7/F8" in item for item in corrected["limitations"])
+    legacy = validate_google_evidence(spec, *reader(), "retain_provisional")
+    assert any("F3/F4" in item for item in legacy["limitations"])
+
+
+@pytest.mark.parametrize("defect", ["metadata", "manifest"])
+def test_google_corrected_final_test_requires_isolated_targets_and_final_freeze(defect):
+    spec = configuration()["datasets"]["google_clusterdata2019"]
+    overrides = {}
+    if defect == "metadata":
+        # The 29 Oct metadata records targets built before splitting.
+        spec["metadata"] = "reports/results/google_subset/n04_metadata.json"
+        spec["expected_artifacts"]["metadata"] = digest((ROOT / spec["metadata"]).read_bytes())
+        match = "split-isolated"
+    else:
+        manifest = json.loads((ROOT / spec["decision_manifest"]).read_text())
+        manifest["status"] = "preliminary"
+        overrides[spec["decision_manifest"]] = json.dumps(manifest).encode()
+        record = json.loads((ROOT / spec["run_record"]).read_text())
+        record["decision_manifest_sha256"] = digest(overrides[spec["decision_manifest"]])
+        overrides[spec["run_record"]] = json.dumps(record).encode()
+        for key in ("decision_manifest", "run_record"):
+            spec["expected_artifacts"][key] = digest(overrides[spec[key]])
+        match = "final decision manifest"
+    # The legacy outcome does not require either property.
+    validate_google_evidence(spec, *reader(overrides=overrides), "retain_provisional")
+    with pytest.raises(ValueError, match=match):
+        validate_google_evidence(spec, *reader(overrides=overrides), GOOGLE_CORRECTED)
