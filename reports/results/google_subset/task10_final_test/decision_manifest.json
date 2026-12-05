@@ -1,0 +1,79 @@
+{
+  "status": "final",
+  "status_reason": "Frozen for the one-time final-test evaluation.",
+  "dataset": "google_subset_v1",
+  "created_at_utc": "2026-12-05T20:27:27+00:00",
+  "notebook": "06_finalPolicyComparison.ipynb",
+  "code_state": {
+    "commit": "450b5b621fdf7d6c8f3230ef798fc5cbcbe7e8a7",
+    "uncommitted_changes": false
+  },
+  "notebook_code_sha256": "ee6633b829aad27055f137374ba5aaa55811eaa1b2f5dfd9e8f1be766f41ddcd",
+  "decisions": {
+    "target_cpu_field": "target_cpu_next_occurrence_peak_ncu",
+    "target_memory_field": "target_memory_next_occurrence_peak_normalized",
+    "baseline_min_runs": 1,
+    "selected_baseline_policy": "P99",
+    "baseline_selection_source": "Notebook 04 metadata.json (validation only)",
+    "ml_selected_models": {
+      "cpu": "random_forest",
+      "memory": "random_forest"
+    },
+    "ml_locked_params": {
+      "cpu": {
+        "random_state": 42,
+        "n_jobs": 1,
+        "max_depth": 10,
+        "max_features": "sqrt",
+        "min_samples_leaf": 10,
+        "n_estimators": 300
+      },
+      "memory": {
+        "random_state": 42,
+        "n_jobs": 1,
+        "max_depth": 6,
+        "max_features": "sqrt",
+        "min_samples_leaf": 10,
+        "n_estimators": 300
+      }
+    },
+    "ml_feature_manifest": "ml_feature_manifest.json",
+    "hybrid_rule": "hybrid = max(ML prediction, P95 baseline) per resource",
+    "hybrid_fallback": "ML prediction where the P95 baseline is unavailable",
+    "hybrid_rule_rationale": "Backlog starting rule (New Issue 6 / Issue 07); fixed in advance, not tuned on validation",
+    "supplementary_policies": {
+      "Hybrid_P99": "max(ML prediction, P99 baseline); reported, not a decision"
+    },
+    "core_policies": [
+      "Request",
+      "Mean",
+      "P90",
+      "P95",
+      "P99",
+      "ML",
+      "Hybrid"
+    ],
+    "evaluation_population": "occurrences with both next-occurrence CPU and memory targets (N04 rule)",
+    "evaluator": "src/evaluation/evaluator.py RecommendationEvaluator"
+  },
+  "input_sha256": {
+    "data/processed/google_subset_v1/val_occurrences.parquet": "f2712c9f480f4540690dd90ce7c9dff2e01f3d593502fd5ba826ec5752f62d57",
+    "data/processed/google_subset_v1/test_occurrences.parquet": "13da41b3b137b04d2c13f570c674f49af155b03f77bb1ab5963520991335f507",
+    "data/processed/google_subset_v1/metadata.json": "7d54819067f9477f048ec8e6a83186fc9e23fe07c830d1b6699bca8a73d951b6",
+    "data/processed/google_subset_v1/baseline_validation_comparison.csv": "d7239c514c37b0b4b67ff75dba072f7cd5defbf22793bb8c1cfae91a0ca24fa2",
+    "data/processed/google_subset_v1/ml_metadata.json": "acb01e6f030e5c4dbe75b5654144658c34e22c980f0b706bfd8e9c8279128dc2",
+    "data/processed/google_subset_v1/ml_feature_manifest.json": "b0b8a1356fe1a5412d8a9e32ed0d7c6992a614596ce882fced2402bf35153e5e",
+    "data/processed/google_subset_v1/val_ml_predictions.parquet": "68a0099441d496bdb67e3df140db67054e841a780669c8f5cc96bf61f223a444",
+    "data/processed/google_subset_v1/test_ml_predictions.parquet": "b48bbe85912ce8fbe41a5b08fb27daa288caf9d7e46eba0b27ea69c3620d80b6",
+    "data/processed/google_subset_v1/n05_locked_models/cpu_random_forest.joblib": "4dd43932b40637fce0386b94c4960c390355a4150bb7e4a4016ee2c94323a68d",
+    "data/processed/google_subset_v1/n05_locked_models/memory_random_forest.joblib": "b1e080d6f8d6884cd92c5fc69f1920f939909ff38f3bdcae7c1e2ed3787ecce4",
+    "src/evaluation/evaluator.py": "cdbdffeeb2ba1e8a6336be6d3ac0f5cf5ebcb15e71e0d1c4e5023108294a0c56",
+    "src/evaluation/metrics.py": "8992acfc6b6308e40d849b2e4c9d28337cae775d7d19c7be81bb0a7fbd4563ee",
+    "src/policies/hybrid.py": "6752800ad9881b515d5a74a5a22744854adf2e42d75dee7d6044b90658594ce8"
+  },
+  "versions": {
+    "python": "3.12.9",
+    "pandas": "2.3.3",
+    "numpy": "2.5.4"
+  }
+}
