@@ -14,17 +14,21 @@
 
 1. Select **Google ClusterData 2019**.
 2. Keep the default filter that shows workloads whose latest recommendation uses history.
-3. Search for and select this verified workload ID:
+3. Search for and select this verified workload ID (the workload in Figure 8.1):
    ```text
-   37PCLcw7Pk+5gWx69UDz5rMdS11rIzMiH4tmy3q9KD0=||SMWeTqWUC1cS5n78mMGLIih7UJ4/soj+6aYdgJKfX4g=
+   DrrEIEWkWuW7RrZwpHLCN0k0A2J0usJeyt3wtqzZ7Kk=||mOIaNf8mXWKMT1ODsgfz3yhpFBedgNmcMaskvu55SBc=
    ```
 4. Start on **Restrictive (Hybrid)** and point out:
    - recommended CPU and memory beside the original request;
    - per-resource basis and earlier-run count;
    - the rule description and safeguard;
    - dataset-wide policy evidence and bundle provenance.
-5. Switch to **Balanced (P95)** and **Efficient (P90)**, then return to Restrictive. This workload currently produces the same values at all three levels; describe that as an observation about the current values, not as proof of insufficient history. Explain that the risk mapping is configuration-driven and the UI does not calculate recommendations.
-6. Scroll to **Workload history**. Explain that each point compares the recommendation made at run *i* with the usage of run *i + 1*, and that missing next-run actuals are never plotted as zero.
+5. Switch to **Balanced (P95)** and **Efficient (P90)**, then return to Restrictive. For the latest run, Restrictive and Balanced give the same values, because the ML prediction is below the P95 safeguard and Hybrid = max(ML, P95) takes P95. Efficient recommends about half as much CPU and memory. Explain that the risk mapping is configuration-driven and the UI does not calculate recommendations.
+6. Scroll to **Workload history**. Explain that each point compares the recommendation made at run *i* with the usage of run *i + 1*, and that missing next-run actuals are never plotted as zero. This workload has 29 history points, 28 of them scored: none are exceeded at Restrictive or Balanced, while Efficient is exceeded on 2 CPU runs and 1 memory run.
+7. Optional, limited history: search for this workload, which has one run and no scored next run. All three risk levels return the same values and the history shows **No scored runs yet**.
+   ```text
+   37PCLcw7Pk+5gWx69UDz5rMdS11rIzMiH4tmy3q9KD0=||SMWeTqWUC1cS5n78mMGLIih7UJ4/soj+6aYdgJKfX4g=
+   ```
 
 ## 2. Alibaba workload with history
 
