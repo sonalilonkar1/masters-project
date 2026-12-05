@@ -74,13 +74,27 @@ assert.equal(ui.isApiUnavailable(new Error("HTTP 500")), false);
 // About requests are owned by both the application generation and dataset.
 ui.state.datasetId = "google";
 ui.state.appGeneration = 7;
+ui.state.selectionSequence = 3;
 const aboutRequest = ui.beginRequest("about", "about::7::google");
 assert.equal(ui.isCurrentAboutRequest(aboutRequest, 7, "google"), true);
 assert.equal(ui.isCurrentAboutRequest(aboutRequest, 6, "google"), false);
 assert.equal(ui.isCurrentAboutRequest(aboutRequest, 7, "alibaba"), false);
+ui.state.selectionSequence = 4;
+assert.equal(ui.isCurrentAboutRequest(aboutRequest, 7, "google", 3), false);
+ui.state.selectionSequence = 3;
 ui.state.apiUnavailable = true;
 assert.equal(ui.isCurrentAboutRequest(aboutRequest, 7, "google"), false);
 ui.state.apiUnavailable = false;
 ui.invalidateRequest("about");
+
+// Queued or dynamically rendered controls must stay gated during recovery.
+ui.state.initializationReady = false;
+assert.equal(ui.isDataInteractionAllowed(), false);
+ui.state.health = { status: "ok" };
+ui.state.initializationReady = true;
+assert.equal(ui.isDataInteractionAllowed(), true);
+ui.state.apiUnavailable = true;
+assert.equal(ui.isDataInteractionAllowed(), false);
+ui.state.apiUnavailable = false;
 
 console.log("Task 16 frontend regression checks passed");

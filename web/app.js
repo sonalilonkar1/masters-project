@@ -18,6 +18,9 @@ const state = {
   requests: new Map(),
   requestSequence: 0,
   appGeneration: 0,
+  selectionSequence: 0,
+  initializationReady: false,
+  searchTimer: null,
   apiUnavailable: false,
   workloadLoading: false,
 };
@@ -122,9 +125,19 @@ function invalidateDataRequests() {
   }
 }
 
-function isCurrentAboutRequest(request, generation, datasetId) {
+function cancelQueuedSearch() {
+  if (state.searchTimer) clearTimeout(state.searchTimer);
+  state.searchTimer = null;
+}
+
+function isDataInteractionAllowed() {
+  return state.initializationReady && !state.apiUnavailable && state.health?.status === "ok";
+}
+
+function isCurrentAboutRequest(request, generation, datasetId, selection = state.selectionSequence) {
   return isCurrentRequest(request)
     && state.appGeneration === generation
+    && state.selectionSequence === selection
     && state.datasetId === datasetId
     && !state.apiUnavailable;
 }
@@ -152,6 +165,8 @@ async function fetchJson(path, { request = null } = {}) {
 
 function handleRuntimeApiFailure(message) {
   state.apiUnavailable = true;
+  state.initializationReady = false;
+  cancelQueuedSearch();
   invalidateDataRequests();
   clearInvalidDataViews("The API is unavailable; no recommendation data is displayed.");
   setDataControlsEnabled(false);
@@ -182,15 +197,14 @@ function setInlineError(name, message) {
 }
 
 function setDataControlsEnabled(enabled) {
+  const allowed = Boolean(enabled && state.initializationReady && !state.apiUnavailable);
   for (const id of ["dataset-select", "workload-search", "show-all-workloads", "workload-page-size"]) {
     const node = el(id);
-    if (node) node.disabled = !enabled;
+    if (node) node.disabled = !allowed;
   }
-  el("risk-controls")?.querySelectorAll("button").forEach((button) => { button.disabled = !enabled; });
-  if (!enabled) {
-    el("workload-prev").disabled = true;
-    el("workload-next").disabled = true;
-  }
+  el("risk-controls")?.querySelectorAll("button").forEach((button) => { button.disabled = !allowed; });
+  el("workload-prev").disabled = !allowed || state.workloadLoading || state.workloadOffset <= 0;
+  el("workload-next").disabled = !allowed || state.workloadLoading || state.workloadOffset + state.workloadLimit >= state.workloadTotal;
 }
 
 function clearInvalidDataViews(message = "Recommendations are unavailable until the bundle health check succeeds.") {
@@ -200,6 +214,8 @@ function clearInvalidDataViews(message = "Recommendations are unavailable until 
   state.workloadLoading = false;
   state.workloadOffset = 0;
   state.workloadTotal = 0;
+  setLoading("policies", false);
+  setLoading("about", false);
   setLoading("choose", false);
   el("workload-list").innerHTML = "";
   el("workload-count").textContent = "";
@@ -207,6 +223,7 @@ function clearInvalidDataViews(message = "Recommendations are unavailable until 
   el("workload-prev").disabled = true;
   el("workload-next").disabled = true;
   el("policies-content").innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+  el("about-content").innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
   clearWorkloadViews();
   renderSelectionSummary();
 }
@@ -238,10 +255,11 @@ function renderRiskControls({ focusRisk = null } = {}) {
     container.innerHTML = "";
     return;
   }
+  const controlsEnabled = isDataInteractionAllowed();
   container.innerHTML = state.riskConfig.risk_levels.map((level) => {
     const mapping = level.policies[item.dataset_id];
     const checked = level.risk_level === state.risk;
-    return `<button type="button" class="risk-option" role="radio" aria-checked="${checked}" tabindex="${checked ? 0 : -1}" data-risk="${escapeHtml(level.risk_level)}">
+    return `<button type="button" class="risk-option" role="radio" aria-checked="${checked}" tabindex="${checked ? 0 : -1}" data-risk="${escapeHtml(level.risk_level)}"${controlsEnabled ? "" : " disabled"}>
       <span class="risk-label">${escapeHtml(level.label)}${level.is_default ? " (default)" : ""}</span>
       <span class="risk-policy">${escapeHtml(mapping.policy)}</span>
       <span class="risk-description">${escapeHtml(level.description)}</span>
@@ -250,10 +268,13 @@ function renderRiskControls({ focusRisk = null } = {}) {
 
   const buttons = [...container.querySelectorAll("[data-risk]")];
   buttons.forEach((button, index) => {
-    button.addEventListener("click", () => selectRisk(button.dataset.risk, { restoreFocus: true }));
+    button.addEventListener("click", () => {
+      if (isDataInteractionAllowed()) selectRisk(button.dataset.risk, { restoreFocus: true });
+    });
     button.addEventListener("keydown", (event) => {
       const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"];
       if (!keys.includes(event.key)) return;
+      if (!isDataInteractionAllowed()) return;
       event.preventDefault();
       let nextIndex = index;
       if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % buttons.length;
@@ -281,7 +302,7 @@ function renderSelectionSummary() {
 }
 
 async function loadWorkloads() {
-  if (!state.datasetId || state.health?.status !== "ok") return;
+  if (!state.datasetId || state.health?.status !== "ok" || state.apiUnavailable) return;
   const datasetId = state.datasetId;
   const ownerKey = `${datasetId}::${state.workloadSearch.trim()}::${state.showAllWorkloads}::${state.workloadLimit}::${state.workloadOffset}`;
   const request = beginRequest("workloads", ownerKey);
@@ -306,7 +327,7 @@ async function loadWorkloads() {
 
   try {
     const body = await fetchJson(`${API}/datasets/${encodeURIComponent(datasetId)}/workloads?${params}`, { request });
-    if (!isCurrentRequest(request)) return;
+    if (!isCurrentRequest(request) || state.apiUnavailable) return;
     state.workloadTotal = body.total;
     state.workloadOffset = body.offset;
     renderWorkloads(body, datasetId);
@@ -339,6 +360,7 @@ async function loadWorkloads() {
 
 function renderWorkloads(body, originDatasetId = state.datasetId) {
   const list = el("workload-list");
+  const controlsEnabled = isDataInteractionAllowed() && originDatasetId === state.datasetId;
   const total = body.total || 0;
   el("workload-count").textContent = `${formatCount(total)} matching workload${total === 1 ? "" : "s"}`;
   if (!body.items?.length) {
@@ -348,7 +370,7 @@ function renderWorkloads(body, originDatasetId = state.datasetId) {
       const selected = state.workload?.workload_id === item.workload_id;
       const fullDisplayName = item.display_name || item.workload_id;
       const fullWorkloadId = item.workload_id;
-      return `<button type="button" class="workload-item${selected ? " selected" : ""}" data-workload="${escapeHtml(item.workload_id)}">
+      return `<button type="button" class="workload-item${selected ? " selected" : ""}" data-workload="${escapeHtml(item.workload_id)}"${controlsEnabled ? "" : " disabled"}>
         <span class="workload-text">
           <span class="workload-title" title="${escapeHtml(fullDisplayName)}">${escapeHtml(shortWorkloadName(fullDisplayName))}</span><br>
           <span class="workload-meta" title="${escapeHtml(fullWorkloadId)}">${escapeHtml(shortWorkloadName(fullWorkloadId, 64))} · ${formatCount(item.test_run_count)} test runs · ${formatCount(item.scored_run_count)} scored runs</span>
@@ -357,20 +379,26 @@ function renderWorkloads(body, originDatasetId = state.datasetId) {
       </button>`;
     }).join("");
     list.querySelectorAll("[data-workload]").forEach((button, index) => {
-      button.addEventListener("click", () => selectWorkload(body.items[index], originDatasetId));
+      button.addEventListener("click", () => {
+        if (isDataInteractionAllowed()) selectWorkload(body.items[index], originDatasetId);
+      });
     });
   }
 
   const start = total ? body.offset + 1 : 0;
   const end = Math.min(body.offset + body.limit, total);
   el("workload-page").textContent = `${formatCount(start)}–${formatCount(end)} of ${formatCount(total)}`;
-  el("workload-prev").disabled = state.workloadLoading || body.offset <= 0;
-  el("workload-next").disabled = state.workloadLoading || body.offset + body.limit >= total;
+  el("workload-prev").disabled = !controlsEnabled || state.workloadLoading || body.offset <= 0;
+  el("workload-next").disabled = !controlsEnabled || state.workloadLoading || body.offset + body.limit >= total;
 }
 
 async function selectDataset(datasetId) {
+  const generation = state.appGeneration;
+  const selection = ++state.selectionSequence;
+  cancelQueuedSearch();
   invalidateDataRequests();
   state.datasetId = datasetId;
+  state.initializationReady = false;
   state.workload = null;
   state.workloadOffset = 0;
   state.workloadTotal = 0;
@@ -391,11 +419,19 @@ async function selectDataset(datasetId) {
   clearWorkloadViews();
   el("policies-content").innerHTML = "";
   await Promise.allSettled([loadWorkloads(), loadPolicies()]);
-  if (state.health?.status === "ok" && state.datasetId === datasetId && !state.apiUnavailable) renderAbout();
+  const current = generation === state.appGeneration
+    && selection === state.selectionSequence
+    && state.datasetId === datasetId
+    && !state.apiUnavailable;
+  if (!current) return;
+  state.initializationReady = true;
+  setDataControlsEnabled(true);
+  renderRiskControls();
+  renderAbout();
 }
 
 async function selectWorkload(workload, originDatasetId = state.datasetId) {
-  if (originDatasetId !== state.datasetId) return;
+  if (!isDataInteractionAllowed() || originDatasetId !== state.datasetId) return;
   invalidateRequest("recommendation");
   invalidateRequest("history");
   state.workload = workload;
@@ -408,6 +444,7 @@ async function selectWorkload(workload, originDatasetId = state.datasetId) {
 }
 
 async function selectRisk(risk, { restoreFocus = false } = {}) {
+  if (!isDataInteractionAllowed()) return;
   invalidateRequest("recommendation");
   invalidateRequest("history");
   state.risk = risk;
@@ -845,19 +882,20 @@ async function renderAbout() {
   if (!state.health || !state.datasets.length || state.apiUnavailable) return;
   const originDatasetId = state.datasetId;
   const generation = state.appGeneration;
+  const selection = state.selectionSequence;
   const request = beginRequest("about", `about::${generation}::${originDatasetId}`);
   const container = el("about-content");
   container.innerHTML = `<p class="muted">Loading dataset rules…</p>`;
   const ruleResults = await Promise.all(state.datasets.map(async (item) => {
     try { return [item.dataset_id, await loadHybridRule(item.dataset_id, request)]; }
     catch (error) {
-      if (isCurrentAboutRequest(request, generation, originDatasetId) && isApiUnavailable(error)) {
+      if (isCurrentAboutRequest(request, generation, originDatasetId, selection) && isApiUnavailable(error)) {
         handleRuntimeApiFailure(apiErrorMessage(error));
       }
       return [item.dataset_id, null];
     }
   }));
-  if (!isCurrentAboutRequest(request, generation, originDatasetId)) return;
+  if (!isCurrentAboutRequest(request, generation, originDatasetId, selection)) return;
   const rules = Object.fromEntries(ruleResults);
 
   const datasetCards = state.datasets.map((item) => {
@@ -887,26 +925,31 @@ async function renderAbout() {
 function wireEvents() {
   el("dataset-select").addEventListener("change", (event) => selectDataset(event.target.value));
   el("show-all-workloads").addEventListener("change", (event) => {
+    if (!isDataInteractionAllowed()) return;
     state.showAllWorkloads = event.target.checked;
     state.workloadOffset = 0;
     loadWorkloads();
   });
-  let searchTimer = null;
   el("workload-search").addEventListener("input", (event) => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
+    if (!isDataInteractionAllowed()) return;
+    cancelQueuedSearch();
+    const generation = state.appGeneration;
+    const datasetId = state.datasetId;
+    state.searchTimer = setTimeout(() => {
+      state.searchTimer = null;
+      if (!isDataInteractionAllowed() || generation !== state.appGeneration || datasetId !== state.datasetId) return;
       state.workloadSearch = event.target.value;
       state.workloadOffset = 0;
       loadWorkloads();
     }, 250);
   });
   el("workload-prev").addEventListener("click", () => {
-    if (state.workloadLoading) return;
+    if (!isDataInteractionAllowed() || state.workloadLoading) return;
     state.workloadOffset = Math.max(0, state.workloadOffset - state.workloadLimit);
     loadWorkloads();
   });
   el("workload-next").addEventListener("click", () => {
-    if (state.workloadLoading || state.workloadOffset + state.workloadLimit >= state.workloadTotal) return;
+    if (!isDataInteractionAllowed() || state.workloadLoading || state.workloadOffset + state.workloadLimit >= state.workloadTotal) return;
     state.workloadOffset = Math.min(
       state.workloadOffset + state.workloadLimit,
       lastPageOffset(state.workloadTotal, state.workloadLimit),
@@ -914,6 +957,7 @@ function wireEvents() {
     loadWorkloads();
   });
   el("workload-page-size").addEventListener("change", (event) => {
+    if (!isDataInteractionAllowed()) return;
     state.workloadLimit = Math.min(200, Math.max(1, Number(event.target.value) || 20));
     state.workloadOffset = 0;
     loadWorkloads();
@@ -923,8 +967,11 @@ function wireEvents() {
 
 async function boot({ rewired = false } = {}) {
   if (!rewired) wireEvents();
+  cancelQueuedSearch();
   invalidateDataRequests();
   const generation = ++state.appGeneration;
+  state.selectionSequence += 1;
+  state.initializationReady = false;
   state.apiUnavailable = false;
   setDataControlsEnabled(false);
   showGlobalError(null);
@@ -957,9 +1004,7 @@ async function boot({ rewired = false } = {}) {
     if (!state.datasetId) throw new Error("The API returned no datasets.");
     setHidden(el("startup-banner"), true);
     await selectDataset(state.datasetId);
-    if (generation === state.appGeneration && !state.apiUnavailable && state.health?.status === "ok") {
-      setDataControlsEnabled(true);
-    }
+    if (generation !== state.appGeneration || state.apiUnavailable) return;
   } catch (error) {
     if (generation !== state.appGeneration) return;
     const message = apiErrorMessage(error);
@@ -988,6 +1033,7 @@ if (typeof module !== "undefined" && module.exports) {
     invalidateRequest,
     isApiUnavailable,
     isCurrentAboutRequest,
+    isDataInteractionAllowed,
     isWorkloadFromCurrentDataset: (originDatasetId) => originDatasetId === state.datasetId,
   };
 }

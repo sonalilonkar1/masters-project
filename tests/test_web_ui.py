@@ -182,9 +182,16 @@ def test_frontend_contains_request_ownership_and_health_gating_regressions():
     assert "handleRuntimeApiFailure" in script
     assert "apiUnavailable" in script
     assert "appGeneration" in script
+    assert "selectionSequence" in script
+    assert "initializationReady" in script
+    assert "searchTimer" in script
     assert "isCurrentAboutRequest" in script
     assert 'beginRequest("about"' in script
-    assert 'setDataControlsEnabled(true);' in script
+    assert "cancelQueuedSearch" in script
+    assert "isDataInteractionAllowed" in script
+    assert "setLoading(\"policies\", false)" in script
+    assert "about-content" in script
+    assert "generation !== state.appGeneration" in script
     assert "!state.apiUnavailable" in script
 
 
