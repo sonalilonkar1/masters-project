@@ -390,7 +390,7 @@
         "path": "src/reporting/artifact_provenance.py",
         "path_base": "executing_checkout",
         "role": "published_evidence_validator",
-        "sha256": "2db3605b92e1ee537ebd51f8745a5f4459fb471990d14bd8fe0439c0e4a2a5f1"
+        "sha256": "ee6459ef75ae9ef274b4e2db5d316caefc6f730426b240676c89055855a1c6ae"
       },
       {
         "path": "src/reporting/summary_validation.py",
@@ -558,7 +558,7 @@
     },
     {
       "path": "report_sources.csv",
-      "sha256": "7207c25a463c297c1828c036c0568959de232034324962bce0936578e94eed9e"
+      "sha256": "aaa9c3207f8f9407515b08f7b0ea63045c040143bf0b3da751822fce4667d784"
     },
     {
       "path": "reporting_decisions.csv",

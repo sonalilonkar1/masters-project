@@ -386,23 +386,29 @@ def _require_google_run_binding(spec, raws, decision, record):
 
     The manifest records the metadata checksum among its frozen inputs; the run's
     SHA256SUMS records the manifest, run record and results written by Notebook 06.
+    Files are matched by their exact producer path, and an ambiguous SHA256SUMS
+    (a malformed line, a repeated path or a repeated file name) is refused.
     """
     require("output_checksums" in raws, "Google corrected final test requires the run's output checksums")
-    frozen = [checksum for path, checksum in decision.get("input_sha256", {}).items()
-              if path.endswith("/metadata.json")]
-    require(frozen == [digest(raws["metadata"])],
+    producer = f"data/processed/{spec['producer_dataset_id']}"
+    require(decision.get("input_sha256", {}).get(f"{producer}/metadata.json") == digest(raws["metadata"]),
             "Google metadata does not match the input frozen in the decision manifest")
     require(record.get("outputs", {}).get("policy_comparison") == spec["results"].rsplit("/", 1)[-1],
             "Google results file is not the run record's policy comparison")
-    listed = {}
+    listed, names = {}, set()
     for line in raws["output_checksums"].decode("utf-8").splitlines():
-        checksum, _, path = line.strip().partition("  ")
-        if path:
-            listed[path.rsplit("/", 1)[-1]] = checksum
+        if not line.strip():
+            continue
+        checksum, separator, path = line.partition("  ")
+        require(separator and len(checksum) == 64 and path and path == path.strip(),
+                "Google run output checksums: malformed line")
+        name = path.rsplit("/", 1)[-1]
+        require(path not in listed and name not in names, "Google run output checksums: ambiguous entry")
+        listed[path] = checksum
+        names.add(name)
     for key in ("decision_manifest", "run_record", "results"):
-        name = spec[key].rsplit("/", 1)[-1]
-        require(listed.get(name) == digest(raws[key]),
-                f"Google {key} does not match the run's output checksums")
+        path = f"{producer}/{spec[key].rsplit('/', 1)[-1]}"
+        require(listed.get(path) == digest(raws[key]), f"Google {key} does not match the run's output checksums")
 
 
 def trace_metric_cells(contents, config, read_input):

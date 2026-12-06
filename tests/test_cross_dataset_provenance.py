@@ -145,3 +145,24 @@ def test_google_corrected_final_test_rejects_files_from_another_run(mix):
         spec["expected_artifacts"][key] = digest((ROOT / path).read_bytes())
     with pytest.raises(ValueError, match=match):
         validate_google_evidence(spec, *reader(), GOOGLE_CORRECTED)
+
+
+@pytest.mark.parametrize("defect", ["same_name_other_folder", "repeated_path", "malformed_line"])
+def test_google_corrected_final_test_rejects_ambiguous_output_checksums(defect):
+    # Second review of PR #137: keep the genuine entries and add a conflicting
+    # one; the 29 Oct results must not be accepted through a later entry.
+    spec = configuration()["datasets"]["google_clusterdata2019"]
+    october = "reports/results/google_subset/tables/final_test_policy_comparison.csv"
+    october_digest = digest((ROOT / october).read_bytes())
+    extra = {"same_name_other_folder": f"{october_digest}  data/processed/other_run/final_test_policy_comparison.csv",
+             "repeated_path": f"{october_digest}  data/processed/google_subset_v1/final_test_policy_comparison.csv",
+             "malformed_line": f"{october_digest} data/processed/google_subset_v1/extra.csv"}[defect]
+    sums = (ROOT / spec["output_checksums"]).read_bytes() + (extra + "\n").encode()
+    spec["expected_artifacts"]["output_checksums"] = digest(sums)
+    if defect != "malformed_line":
+        spec["results"] = october
+        spec["expected_artifacts"]["results"] = october_digest
+    overrides = {spec["output_checksums"]: sums}
+    match = "malformed line" if defect == "malformed_line" else "ambiguous entry"
+    with pytest.raises(ValueError, match=match):
+        validate_google_evidence(spec, *reader(overrides=overrides), GOOGLE_CORRECTED)
