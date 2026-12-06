@@ -143,7 +143,7 @@ Repeatedly evaluating design choices against the same data and adjusting them ov
 ```mermaid
 flowchart LR
     CV["Canonical<br/>evaluation rows"] --> SP["Chronological<br/>split labels<br/>70 / 15 / 15"]
-    SP --> HF["Point-in-time history<br/>from all earlier completed runs;<br/>next-run targets<br/>(within split for Alibaba)"]
+    SP --> HF["Point-in-time history<br/>from all earlier completed runs;<br/>next-run targets<br/>(within each split)"]
     HF --> TR["Training set"]
     HF --> VA["Validation set"]
     HF -.-> TE["Test set<br/>held out"]
