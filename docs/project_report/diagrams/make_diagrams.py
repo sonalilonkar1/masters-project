@@ -149,7 +149,7 @@ def figure_4_3():
     y = 2.2
     d.box("CV", 0.6, y, 1.0, "Canonical", ["evaluation rows"])
     d.box("SP", 1.85, y, 1.15, "Chronological split", ["70 / 15 / 15"])
-    d.box("HF", 3.55, y, 1.85, "Point-in-time history", ["next-run targets", "(within split for Alibaba)"])
+    d.box("HF", 3.55, y, 1.85, "Point-in-time history", ["next-run targets", "(within each split)"])
     d.box("TR", 5.3, 2.45, 1.0, "Training set", [])
     d.box("VA", 5.3, 1.95, 1.0, "Validation set", [])
     d.box("ML", 6.45, 2.45, 0.9, "ML models", [])
