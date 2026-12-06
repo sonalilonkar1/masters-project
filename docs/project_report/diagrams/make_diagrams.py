@@ -54,10 +54,22 @@ class Diagram:
         x, y, w, h = self.boxes[key]
         return {"l": (x - w / 2, y), "r": (x + w / 2, y), "t": (x, y + h / 2), "b": (x, y - h / 2)}[side]
 
+    def _to_edge(self, key, point, toward):
+        """Move a point inside a box along the arrow to the box edge, so arrows never start or end inside a box."""
+        x, y, w, h = self.boxes[key]
+        dx, dy = toward[0] - point[0], toward[1] - point[1]
+        if not (abs(point[0] - x) <= w / 2 + 1e-9 and abs(point[1] - y) <= h / 2 + 1e-9):
+            return point
+        steps = [(x + w / 2 - point[0]) / dx if dx > 0 else (x - w / 2 - point[0]) / dx if dx < 0 else None,
+                 (y + h / 2 - point[1]) / dy if dy > 0 else (y - h / 2 - point[1]) / dy if dy < 0 else None]
+        t = min(s for s in steps if s is not None)
+        return (point[0] + dx * t, point[1] + dy * t)
+
     def arrow(self, a, b, label=None, sides="rl", dashed=False, label_at=0.5, offset=None,
               start=None, end=None, rad=0.0):
         p = start or self._anchor(a, sides[0])
         q = end or self._anchor(b, sides[1])
+        p, q = self._to_edge(a, p, q), self._to_edge(b, q, p)
         self.ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=7, color=ARROW,
                                           linewidth=0.7, linestyle="--" if dashed else "-",
                                           connectionstyle=f"arc3,rad={rad}", shrinkA=0, shrinkB=0))
