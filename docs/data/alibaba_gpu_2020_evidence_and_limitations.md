@@ -171,7 +171,7 @@ This document **does not change the Google pipeline**. Google's known issues (ab
 | Next-occurrence target support | CPU and memory peaks | Memory peak; CPU average |
 | Timing | First execution start | Job submission |
 | Filtering | None at present: failed, evicted, lost and killed records included | Successfully completed, fully observed, resource-valid role-occurrences only |
-| Evaluation limitations | Small validation population (329 occurrences); targets cross splits | No CPU peak; no any-resource metric; selection bias; mostly single-instance; about 50-day window |
+| Evaluation limitations | Small validation population (225 occurrences); targets split-isolated since Task 10 (329 occurrences with cross-split targets in the 29 Oct run) | No CPU peak; no any-resource metric; selection bias; mostly single-instance; about 50-day window |
 
 **Consequence.** Alibaba GPU v2020 results show that TraceAdvisor generalizes to a second recurring workload. They are not a higher or lower score on the same task as Google, and **CPU results must never be compared numerically** across the two datasets.
 

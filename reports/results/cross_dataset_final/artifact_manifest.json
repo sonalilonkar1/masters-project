@@ -558,11 +558,11 @@
     },
     {
       "path": "report_provenance.json",
-      "sha256": "97f048b93934ab5f4bff6d7aa28daeb0a7b4b7f008f9bd1f7e769ac162551657"
+      "sha256": "b05c024862c325562fa8c263f7fc7b76c4ef853768c7580bc0ef84bad9b21c65"
     },
     {
       "path": "report_sources.csv",
-      "sha256": "aaa9c3207f8f9407515b08f7b0ea63045c040143bf0b3da751822fce4667d784"
+      "sha256": "28c8610345e6650232cc532827ceff8d8d11b0dbb6d0f5a9a00c19daf0c7658d"
     },
     {
       "path": "reporting_decisions.csv",
@@ -626,7 +626,7 @@
     {
       "path": "docs/data/alibaba_gpu_2020_evidence_and_limitations.md",
       "path_base": "input_artifact_root",
-      "sha256": "d298c08c6145a6f8a13bf8fcc81f1891193b55551bc6f7971354f5bdd7ff9f2c"
+      "sha256": "381af494aa220358d3f045223a99fbe6b08c3a3ebd81aebcaf1fd9aa7c6380e0"
     },
     {
       "path": "docs/data/azure_vm_traceadvisor_feasibility.md",
@@ -636,7 +636,7 @@
     {
       "path": "docs/data/google_subset_pipeline_analysis.md",
       "path_base": "input_artifact_root",
-      "sha256": "d688b206046422473c29f59145f4732eb595e2ad391ad2f5a4529448c25f15b6"
+      "sha256": "d3423bc439fcd890235e3059b7cb71f15f2a50fb1cc94af3051458cff297c5c5"
     },
     {
       "path": "docs/design/discussion_summary_2026-11-16.md",

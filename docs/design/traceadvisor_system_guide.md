@@ -612,10 +612,10 @@ TraceAdvisor's question, how much to request for the next run of a recurring job
 
 ## 13. Known limitations
 
-- **Google targets cross split boundaries:** 104 of 330 validation targets start in the test period. The selected baseline is the same on validation-period targets only (P99 any-resource violation 18.30% instead of 21.95%), but Google validation numbers are somewhat optimistic. Documented, not corrected.
+- **Google target isolation (corrected):** in the 29 Oct run, targets were built before splitting, so 104 of 330 validation targets started in the test period. Task 10 builds targets inside each split (0 test-period targets); the selected baseline and models are unchanged, and the final test was rerun once on the corrected artifacts (Hybrid 11.58% any-resource violation). The Google capability profile still records `target_split_isolation: false` (decision D-2, separate).
 - **Alibaba CPU is a lifetime average:** CPU results are average-usage sizing and do not show peak safety.
 - **Alibaba selection bias:** only 36.8% of role-occurrences are eligible (completed, fully observed); 98% of evaluated roles are single-instance; telemetry covers about day 19 to day 68.9.
-- **Google sample size:** the Kaggle sample covers 31 days; 329 validation and 259 test occurrences.
+- **Google sample size:** the Kaggle sample covers 31 days; 225 validation and 259 test occurrences (329 validation before the Task 10 correction). The small validation population limits confidence in model and policy selection.
 - **Units:** Google uses normalized units, so waste is not in cores or GB; datasets are not compared numerically.
 - **Alibaba ML tuning:** one fixed setting per model and no hyperparameter search; ML and Hybrid validation results are optimistic because the same split selected the models.
 - **GPU:** GPU fields are kept but not evaluated.
