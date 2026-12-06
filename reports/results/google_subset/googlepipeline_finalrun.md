@@ -6,7 +6,7 @@
 
 **Status:** final. The decisions were frozen in `decision_manifest.json` (status `final`) before any test target was read, and the final test was run once.
 
-> **Superseded in part (Task 10, #115).** This run used targets built before split assignment, so 104 validation targets came from the test period and 338 training targets from later periods. With split-isolated targets, the validation numbers in this record (329 occurrences) and the final-test ML and Hybrid rows are superseded. Corrected validation results and the changed-row audit are in `task10_correction/README.md`. A corrected final test needs the approved Notebook 06 rerun, reported as a new run. This record and its files are kept unchanged.
+> **Superseded in part (Task 10, #115).** This run used targets built before split assignment, so 104 validation targets came from the test period and 338 training targets from later periods. With split-isolated targets, the validation numbers in this record (329 occurrences) and the final-test ML and Hybrid rows are superseded. Corrected validation results and the changed-row audit are in `task10_correction/README.md`; the corrected final test (5 Dec 2026, frozen and run at `450b5b6`) is in `task10_final_test/README.md`. This record and its files are kept unchanged.
 
 ---
 
@@ -102,7 +102,7 @@ Google targets are built before the split, so 104 of the 329 validation occurren
 | Hybrid | 17.93 | 17.78 |
 | Hybrid_P99 | 15.50 | 14.22 |
 
-The selected baseline and the policy ordering do not change. This is a documented limitation and was not corrected (Task 10 not done).
+The selected baseline and the policy ordering do not change. This was a documented limitation of this run; Task 10 later corrected it (see the note at the top).
 
 ## 6. Model selection (Notebook 05, validation)
 

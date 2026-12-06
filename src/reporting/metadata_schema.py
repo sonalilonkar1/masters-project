@@ -29,9 +29,10 @@ SPEC = {'completion': str, 'decision_status': str, 'decision_outcome': str,
         'unverified_annotations?': ANNOTATIONS,
         **{name + '?': str for name in ('decision_summary', 'approval_reference', 'metadata', 'results', 'sensitivity',
             'verification_manifest', 'verification_manifest_sha256', 'run_record', 'run_log', 'run_log_sha256',
-            'final_metadata', 'decision_manifest', 'producer_dataset_id')},
+            'final_metadata', 'decision_manifest', 'producer_dataset_id', 'output_checksums')},
         'expected_identity?': IDENTITY, 'artifact_bindings?': [BINDING],
-        'expected_artifacts?': dict.fromkeys(('metadata', 'results', 'run_record', 'decision_manifest'), str)}
+        'expected_artifacts?': {**dict.fromkeys(('metadata', 'results', 'run_record', 'decision_manifest'), str),
+                                'output_checksums?': str}}
 CONFIGURATION = {'report_version': int, 'datasets': {dataset: SPEC for dataset in DATASETS},
                  'report_name?': str, 'historical_report?': str, 'unverified_annotations?': ANNOTATIONS}
 RECORD = {'schema_version': int, **dict.fromkeys(('dataset_id', 'status', 'outcome', 'summary', 'evidence_path', 'evidence_sha256'), str),

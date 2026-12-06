@@ -5,7 +5,7 @@
 **Scope rules**
 - Datasets: Google ClusterData 2019 (Kaggle subset) and Alibaba GPU Cluster Trace 2020. Alibaba 2018 is not in the report.
 - The old report draft and `REPORT_TRACEABILITY.md` are not sources; nor are `docs/data/google_clusterdata_2019_analysis.md` (full trace) or `docs/data/alibaba_gpu_2020_evidence_and_limitations.md` (dropped).
-- Task 13 and Alibaba Task 7 are written as implemented; the Task 7 statements were checked against the Task 7 artifacts on 30 Oct 2026. The REST API and web frontend are described as planned (Chapter 8 §8.3; Tasks 15 and 16).
+- Task 13 and Alibaba Task 7 are written as implemented; the Task 7 statements were checked against the Task 7 artifacts on 30 Oct 2026. The REST API and web frontend are implemented (Chapter 8 §8.3; Tasks 15 and 16).
 - Every factual claim is checked against code, committed config or real outputs, not only documents.
 - Line numbers are from the working tree on `docs/issue-17-final-report` (after `0b07fed`).
 
@@ -58,7 +58,7 @@
 | Code: Google | `04_splitAndBaselines.ipynb` — `MIN_RUNS_CANDIDATES = [1, 3, 5, 10]`; ranking: any-resource violation, worst single-resource violation, CPU + memory violation, CPU waste, memory waste, lower `min_runs` |
 | Code: Alibaba | `src/baselines/alibaba_gpu_2020.py` — `MIN_RUNS_CANDIDATES`, `HISTORY_POLICIES`, `SELECTABLE_POLICIES` (Request excluded), `SELECTION_SORT_ORDER` (memory violation, memory waste, CPU violation, CPU waste, `min_runs`, policy), `add_baseline_recommendations` (L247; per-resource fallback), `freeze_common_validation_population` (L374), `select_baseline` (L469) |
 | Design docs | Task 6 issue §2–§6; D-19 |
-| Results (for checking only) | `reports/results/google_subset/n04_metadata.json`, `tables/baseline_validation_comparison.csv`; `reports/results/alibaba_gpu_2020/alibaba_gpu_2020_results_tasks1_6.md` |
+| Results (for checking only) | `reports/results/google_subset/task10_correction/n04_metadata.json` (`target_split_isolation = true`, `cross_split_targets_removed`), `reports/results/google_subset/task10_correction/baseline_validation_comparison.csv`, `reports/results/google_subset/task10_correction/README.md` (Task 10 correction and before/after); `reports/results/alibaba_gpu_2020/alibaba_gpu_2020_results_tasks1_6.md` |
 | Fallback limit on Hybrid (added 16 Nov 2026) | `src/baselines/alibaba_gpu_2020.py` `add_baseline_recommendations` (fallback to request below `min_runs`); `src/models/alibaba_gpu_2020_final_test.py` (Hybrid safeguard = `rec_*_selected`); 11,036 of 44,053 test memory rows from Chapter 5 Table 5.4 |
 
 ### 4.2.2 Machine Learning Forecasting
@@ -69,7 +69,7 @@
 |---|---|
 | Writing source | System guide §9 (ML candidates, ranking, "Why ML selection is accuracy-first"), §10.2 (pre-execution features) |
 | Google features | `data/processed/google_subset_v1/ml_feature_manifest.json` (from `src/features/feature_config.py` — `OCCURRENCE_FEATURE_COLS`, L147): 24 features (occurrence requests, execution count, request variety, prior completed occurrence count, history count/mean/std/P90/P95/P99 for CPU peak, memory peak and runtime); 8 leaky columns and 3 leaky prefixes excluded; NaN kept for models with native missing support, no imputation; `log1p` target; labels used only if the next occurrence starts within the learnable period |
-| Google tuning and selection | `05_evaluateRecommendations.ipynb`; `reports/results/google_subset/n05_ml_metadata.json` (`tuning`, `selection_rule`: lowest validation RMSE on `log1p`, tie-break raw MAE); `src/features/ml_prep.py` — `purged_time_series_folds` (L359), `select_label_period_rows` (L331) |
+| Google tuning and selection | `05_evaluateRecommendations.ipynb`; `reports/results/google_subset/task10_correction/n05_ml_metadata.json` (`tuning`, `selection_rule`: lowest validation RMSE on `log1p`, tie-break raw MAE); `src/features/ml_prep.py` — `purged_time_series_folds` (L359), `select_label_period_rows` (L331) |
 | Alibaba features | Task 7 issue "Features" (requests, Task 4 history counts, Task 6 history statistics, GPU type only if a canonical pre-execution field; explicit never-use list passed to `validate_features`; missing-indicator column per history statistic before zero fill) |
 | Alibaba models and selection | Task 7 issue "Candidate Models", "Validation-Only Selection" (fit on train, score on validation, no CV search); refit on train plus validation (Phase 3) |
 | Code: leakage check | `src/features/ml_prep.py` — `validate_features` (L113), `prepare_xy` (L27) |
@@ -83,7 +83,7 @@
 |---|---|
 | Writing source | System guide §8.1, §8.4 (safeguard and missing-safeguard rows), §9 |
 | Code | `src/policies/hybrid.py` — `hybrid_recommendation` (L22): `np.fmax`, returns a `safeguard_missing` flag |
-| Google | `reports/results/google_subset/decision_manifest.json` → `hybrid_rule`, `hybrid_fallback`, `hybrid_rule_rationale` ("fixed in advance, not tuned on validation"), `supplementary_policies.Hybrid_P99`; `06_finalPolicyComparison.ipynb` |
+| Google | `reports/results/google_subset/task10_final_test/decision_manifest.json` → `hybrid_rule`, `hybrid_fallback`, `hybrid_rule_rationale` ("fixed in advance, not tuned on validation"), `supplementary_policies.Hybrid_P99`; `06_finalPolicyComparison.ipynb` |
 | Alibaba | Task 7 issue Phase 2 (one fixed rule, no variants; validation predictions from train-only models) |
 | Assumptions | P-9 (Hybrid starts from `max(ML, P95)`) |
 
@@ -97,7 +97,7 @@
 | Code: metrics | `src/evaluation/metrics.py` — `cpu_violation` (L16), `memory_violation` (L42), `any_resource_violation` (L68), `bounded_utilization` (L118; capped, NaN when recommendation ≈ 0), `waste` (L189), `shortfall` (L222) |
 | Code: evaluator | `src/evaluation/evaluator.py` — `RecommendationEvaluator` (L31; `reports_any_resource`), `evaluate` (L84), `summarize` (L302), `summary_metadata` (L475), `evaluate_canonical` (L645) |
 | Common population | Google: both targets available (`decision_manifest.json` → `evaluation_population`; Notebook 04 metadata `common_validation_population`). Alibaba: at least one target available, per-resource denominators (`freeze_common_validation_population`, L374) |
-| Sensitivity | Alibaba `build_sensitivity_tables` (L656; same-second, multi-instance, group-weighted); Google target-period sensitivity (`tables/validation_policy_comparison_target_period_sensitivity.csv`) |
+| Sensitivity | Alibaba `build_sensitivity_tables` (L656; same-second, multi-instance, group-weighted); Google target-period sensitivity (`reports/results/google_subset/task10_final_test/tables/validation_policy_comparison_target_period_sensitivity.csv`; equals the main validation table after the Task 10 correction) |
 | Lock and final test | Google `decision_manifest.json`, `final_test_run_metadata.json`; Task 7 issue Phases 3–4 |
 | Decisions and assumptions | D-19; P-4, P-5, P-8, P-10 |
 | Possible figure | Lock and one-time final test (system guide §10.1) |
@@ -111,7 +111,7 @@
 | Writing source | System guide §2.1, §7.2 (last paragraph), §10.2, §12 |
 | Code | `scripts/build_alibaba_gpu_2020_canonical.py` — `verify_output` (L327), `publish` (L397); `scripts/run_alibaba_gpu_2020_baselines.py` — `verify_targets` (L92) |
 | Artifacts | `reports/results/google_subset/` (manifest, run metadata, tables); `data/processed/alibaba_gpu_v2020/metadata.json`, `SHA256SUMS` |
-| Presentation | No code or stack yet; keep general, written as implemented |
+| Presentation | `src/service/api.py`, `src/service/bundle.py`, `src/service/schemas.py`; `web/index.html`, `web/styles.css`, `web/app.js`; read-only API and static frontend served by FastAPI |
 
 ---
 
@@ -125,4 +125,4 @@
 | 4 | Common population differs | Google requires both targets; Alibaba requires at least one, with per-resource denominators | State in 4.3 |
 | 5 | ML ranking order (D1) | System guide §9 and the D-19 edit: accuracy first. Task 7 issue D-2: violation first | Write accuracy first, as in the system guide; checked against the merged Task 7 code on 30 Oct 2026 |
 | 6 | Section title 4.2.3 | "Hybrid Risk-Aware Layer": there is no risk level or safety-buffer setting; the risk control is the baseline floor | Keep the title but define "risk-aware" as the baseline floor, or retitle to "Hybrid Safeguard Layer" |
-| 7 | Google split boundary | Google targets may cross splits (104 of 330 validation targets in the test period); Alibaba targets are split-isolated | Explain as a design difference and known limitation in 4.1, consistent with Chapter 2 |
+| 7 | Google split boundary | Both datasets now have split-isolated targets. Google targets first crossed splits (104 of 330 validation targets in the test period); Task 10 corrected this (D-1) and reran the final test once (D-3) | State the rule for both datasets in 4.1.7 and point to the correction in Section 7.5 |

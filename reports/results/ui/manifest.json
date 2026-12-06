@@ -12,9 +12,9 @@
     }
   },
   "export": {
-    "code_commit": "ae55671562637c95496ae023ea49d644096461cc",
+    "code_commit": "97de8c7426348879565c28dfeaa5770e909cf687",
     "code_dirty": false,
-    "timestamp_utc": "2026-11-19T01:54:19Z",
+    "timestamp_utc": "2026-12-05T20:46:29Z",
     "python_version": "3.12.9",
     "pandas_version": "2.3.3",
     "pyarrow_version": "23.0.1"

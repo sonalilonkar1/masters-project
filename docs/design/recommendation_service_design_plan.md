@@ -77,7 +77,7 @@ Design choices and why:
 | Hybrid | `max(ML, P95)`; stored only for the 259 scored rows | `max(ML, P99)`; stored for all rows as `hybrid_recommended_*` |
 | Actual (next run) | `target_cpu_next_occurrence_peak_ncu`, `target_memory_next_occurrence_peak_normalized` | `actual_cpu`, `actual_memory` with target statuses |
 | Run start time | `execution_start_time_us` | `start_time_us` (join with `alibaba_gpu_v2020_targets/test.parquet` on `role_key`) |
-| Policy metrics | `reports/results/google_subset/tables/final_test_policy_comparison.csv` | `reports/results/alibaba_gpu_2020/final_test/final_test_policy_comparison.csv` |
+| Policy metrics | `reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv` | `reports/results/alibaba_gpu_2020/final_test/final_test_policy_comparison.csv` |
 | Units | CPU `ncu`, memory `normalized`; both are next-run **peaks** | CPU `percent_of_vcpu`, **average usage**; memory `gb`, peak; scope `task_role_per_instance` |
 
 Two facts follow from this table and shape the design:
@@ -127,7 +127,7 @@ Export rules:
 
 1. **Copy, reshape, rename, label.** No recalculation except the Google Hybrid case in §5, which is verified against stored values.
 2. **Missing stays missing.** Null actuals stay null; a missing request stays null.
-3. **Use only the agreed inputs.** Every input must match the checksum committed on `main`: Alibaba against `reports/results/alibaba_gpu_2020/verification/artifact_manifest.json` (and the same `run_id` and manifest checksum as `final_test/run_record.json`), Google against `reports/results/google_subset/decision_manifest.json`. References are read at export time, never hard-coded. `--allow-unverified-source` allows other files for development only; the bundle is then marked `development` and must not be published. See Task 15, Source of Truth.
+3. **Use only the agreed inputs.** Every input must match the checksum committed on `main`: Alibaba against `reports/results/alibaba_gpu_2020/verification/artifact_manifest.json` (and the same `run_id` and manifest checksum as `final_test/run_record.json`), Google against `reports/results/google_subset/task10_final_test/decision_manifest.json` (the Task 10 corrected final test, D-3). References are read at export time, never hard-coded. `--allow-unverified-source` allows other files for development only; the bundle is then marked `development` and must not be published. See Task 15, Source of Truth.
 4. **Self-checks before writing:** per-policy row counts, equality of every copied value with its source, one `is_latest` row per workload, policy metrics equal to the summary CSV, Google violation flags (CPU, memory and any-resource, with all three required in the summary) reproducing its rates and valid counts, and every Alibaba join on `role_key` validated one-to-one.
 5. Same command-line conventions as the Alibaba scripts: refuses a dirty tree and an existing output unless `--allow-dirty` or `--force`; `--out-dir`.
 
@@ -178,7 +178,7 @@ The exact request and response schemas are in `docs/design/recommendation_api_op
     ],
     "any_resource": null
   },
-  "bundle": {"bundle_status": "verified", "dataset_status": "verified", "source_run_id": "4fdc7e96-…", "bundle_checksum": "6dec37c4…"}
+  "bundle": {"bundle_status": "verified", "dataset_status": "verified", "source_run_id": "4fdc7e96-…", "bundle_checksum": "b949c3f2…"}
 }
 ```
 

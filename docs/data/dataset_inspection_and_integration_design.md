@@ -276,7 +276,7 @@ Execution-level peaks and full-workload occurrence peaks are **different concept
 | Missing memory | 4,927 null memory peaks; 60 occurrences with a null memory peak | [LOCAL] |
 | Impossible values | None found. 0 rows have CPU peak < average. Maximum `peak_cpu_ncu` 1.27; maximum `peak_memory_normalized` 0.224. | [LOCAL] |
 | Unit-name inconsistencies | Inconsistent unit names across stages | Google Subset Pipeline Analysis report, finding F11 |
-| Small validation population | 329 occurrences in the common validation population | `metadata.json` |
+| Small validation population | 225 occurrences in the common validation population (329 before the Task 10 correction) | `metadata.json` |
 
 ## 4.2 Alibaba GPU Cluster Trace v2020
 

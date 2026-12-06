@@ -1,6 +1,6 @@
 # Current Status of Tasks and Issues
 
-**Snapshot:** 2026-11-18, checked against `main` at `a4db373` (PR #129 merged), the open GitHub issues and pull requests, and the task files in this folder. Task 15 was split into Tasks 15 (backend) and 16 (web UI) the same day, and Task 8 rows were updated after PR #121 merged (`7eb48a7`). Task 10 rows were updated on 2026-12-03 (D-1 approved; PR #132). GitHub is the live record; check it before acting on any row here.
+**Snapshot:** 2026-11-18, checked against `main` at `a4db373` (PR #129 merged), the open GitHub issues and pull requests, and the task files in this folder. Task 15 was split into Tasks 15 (backend) and 16 (web UI) the same day, and Task 8 rows were updated after PR #121 merged (`7eb48a7`). Task 10 rows were updated on 2026-12-03 (D-1 approved; PR #132) and 2026-12-05 (PR #132 merged; D-3 approved, corrected Google final test). GitHub is the live record; check it before acting on any row here.
 
 ---
 
@@ -20,10 +20,10 @@
 |---|---|---|---|---|
 | Task 8: Alibaba GPU 2020 final verification | #113 | P1 | **PR #121 merged 2026-11-16.** `main` now holds the Nov 15 run (`4fdc7e96…`), which re-ran Tasks 4–7 and the final test in a different environment and replaced the Oct 30 results and run log | Follow-ups: record the rerun, update the report's Alibaba ML/Hybrid numbers, check the environment against the lock file; close #113 (table 4.1) |
 | Task 8 follow-up: share the Nov 15 Alibaba run artifacts | #130 | P1 | **Done** (2026-11-16): uploaded to Drive `CMPE 295A_B/alibaba_gpu_v2020_run_4fdc7e96/`; 31/31 checksums matched on the uploader's machine and again on a second machine | Close #130 |
-| Task 12: final cross-dataset reporting | #117 (open) | P1 | **PR 1 (#123) and PR 2 (#129) merged**; final bundle in `reports/results/cross_dataset_final/` is `DECISION_PENDING` | Google, Azure and Alibaba 2018 decisions; Task 10 before/after comparison (table 4.2) |
+| Task 12: final cross-dataset reporting | #117 (open) | P1 | **PR 1 (#123) and PR 2 (#129) merged**; final bundle in `reports/results/cross_dataset_final/` is `DECISION_PENDING` | Azure and Alibaba 2018 decisions. Google is `documented_outcome` / `corrected_final_test` on `task10-path-a-google-final-test` (D-3), with the Task 10 before/after comparison |
 | Task 15: recommendation backend (UI export and read-only API) | #120 | P1 | **Done on `feature/task15-backend`** (2026-11-16); verified bundle from the Nov 15 run in `reports/results/ui/` | Merge PR #131; close #120 (table 4.3) |
 | Task 16: recommendation web UI | *new; file the issue* | P1 | **Not started**; split from Task 15 | Framework choice, views, tests, report Figures 8.1 and 8.2 (table 4.4) |
-| Task 10: Google subset corrections and rerun | #115 | P3 | **PR 1 (#132) in review** on `task10-google-split-isolation`: split-isolated targets, Notebooks 04–05 rerun, before/after audit. D-1 approved 2026-12-03. Notebook 06 waits on D-3 | Merge PR 1; record D-3; then the downstream updates in [task10_downstream_updates.md](task10_downstream_updates.md) (table 4.6) |
+| Task 10: Google subset corrections and rerun | #115 | P3 | **PR 1 (#132) merged** (D-1 approved 2026-12-03). **D-3 approved 2026-12-05**: corrected Google final test and Task 12 update on `task10-path-a-google-final-test` | Task 15 and 16 updates and the report, per [task10_downstream_updates.md](task10_downstream_updates.md) Path A (table 4.6) |
 | Task 14: Google evaluation follow-ups | #119 | P3 | **Not started** | Cross-split targets (through Task 10), confidence intervals, feature importance (table 4.5) |
 | Task 9: Alibaba 2018 adapter demonstration | #114 | P2 | Adapter updated for 0.2.0 (PR #92); **no outcome recorded** | Framework run, validated output, one recorded outcome (table 4.7) |
 | Task 11: Azure VM dataset integration | #116 | P4 | Stage 1 study in `docs/data/azure_vm_traceadvisor_feasibility.md` (2026-10-29); old `src/adapters/azure_vm.py` (2026-10-14) | Record the go or stop decision; Stage 2 only on go (table 4.8) |
@@ -33,7 +33,7 @@
 
 | Item | Reason |
 |---|---|
-| #75 N06: Google Hybrid and final comparison (P0) | Notebook PR #88 merged and the Google results are in Chapter 7; a corrected rerun belongs to Task 10 |
+| #75 N06: Google Hybrid and final comparison (P0) | Notebook PR #88 merged; the corrected rerun (Task 10, D-3) is on `task10-path-a-google-final-test` and its results are in Chapter 7 |
 | #67 Issue 5: common recommendation output interface (P0) | Opened before the 295B scope reset; superseded by the Task 15 UI bundle format (design plan §6) |
 | `pr70_schema_followup_review.md` | Review notes for #80, which is closed; the file can be removed |
 
@@ -63,9 +63,11 @@ PR #129 merged on 2026-11-18 (`a4db373`). It adds the separate
 conclusions and reporting-only reproduction instructions.
 This status file is no longer pinned as Task 12 evidence (it changes with every
 update); the bundle was regenerated in PR #131 with only checksum changes.
-Google retention, Azure go/stop and Alibaba 2018 outcomes remain `decision_pending`.
-Issue #117 remains open while those decisions and the Task 10 before/after
-comparison await evidence.
+Google is now `documented_outcome` with outcome `corrected_final_test` (Task 10,
+D-3; on `task10-path-a-google-final-test`). Azure go/stop and Alibaba 2018
+outcomes remain `decision_pending`, so the bundle stays `DECISION_PENDING` and
+issue #117 remains open for those two decisions. The Google capability profile
+(`target_split_isolation`, decision D-2) is a separate issue.
 Task 8 history/environment repairs and manuscript updates remain separate work.
 
 
@@ -76,7 +78,7 @@ Task 8 history/environment repairs and manuscript updates remain separate work.
 | 3 | Contract comparison and comparable/non-comparable table (§2, §4) | Done in PR 1 | `contract_comparison`, `comparability` |
 | 4 | Dataset completion status (§1) | Provisional in PR 1 | Final once Tasks 9, 10 and 11 have recorded outcomes |
 | 5 | Link Alibaba reporting to the accepted Task 8 run | Done in PR #129 | Task 8 (#121) is merged. The bundle preserves its verification limits |
-| 6 | Google results final, or kept with documented limitations | **Remaining** | Needs Task 10 decision |
+| 6 | Google results final, or kept with documented limitations | Done on `task10-path-a-google-final-test` | Outcome `corrected_final_test` (D-3) |
 | 7 | Alibaba 2018 and Azure scope statements (§3) | **Remaining** | Needs Task 9 and Task 11 outcomes |
 | 8 | Limitations per dataset (§5) | Done in PR #129 | Included in the final bundle |
 | 9 | Adapter integration evidence: same contract, framework and evaluator per dataset (§6) | **Remaining** | Task 13 adapter can be cited for Google |
@@ -114,7 +116,7 @@ Task 8 history/environment repairs and manuscript updates remain separate work.
 
 | # | Item | Status | Note |
 |---|---|---|---|
-| 1 | Cross-split Google targets | **Remaining** | Carried out by Task 10, or a recorded decision not to run it |
+| 1 | Cross-split Google targets | **Done by Task 10** | Split-isolated targets (PR #132) and the corrected final test (D-3) |
 | 2 | Bootstrap confidence intervals for the Google and Alibaba test tables | **Remaining** | From local row-level outputs; no new decisions |
 | 3 | Optional: rerun Google on a larger ClusterData 2019 sample | **Remaining (optional)** | |
 | 4 | Feature importance (permutation; impurity for Google random forests) on training rows only | **Remaining** | Alibaba model binaries come from the local `data/processed/` lock |
@@ -127,14 +129,14 @@ After Task 10, the Google results in Task 12, the Task 15 UI bundle, Task 16 and
 | # | Item (task file section) | Status | Note |
 |---|---|---|---|
 | 1a | Decision D-1 (target isolation) | **Approved 2026-12-03** | Split isolation for train, validation and test: a target whose next occurrence lies in another split is null, so no model learns from a later-period label. Approved by the project team; recorded by Shivani Jariwala (task owner) in PR #132 |
-| 1b | Decision D-3 (Google final evaluation) | **Pending** | Path A (Notebook 06 reruns the final test) or Path B (keep the earlier final test with limitations); see `task10_downstream_updates.md` |
+| 1b | Decision D-3 (Google final evaluation) | **Approved 2026-12-05** | Path A: Notebook 06 reruns the final test once on the corrected artifacts; see `task10_downstream_updates.md` |
 | 2 | Assign splits first, then build next-occurrence targets; fix F5 markdown (§1) | Done in PR #132 | |
 | 3 | Freeze validation population; rerun baselines for `min_runs` 1, 3, 5, 10; select on validation (§2) | Done in PR #132 | 329 → 225 occurrences; P99, `min_runs = 1` unchanged |
 | 4 | Resource fields, missing memory as NaN, split integrity (§3, §4) | Done in PR #132 | |
 | 5 | Regenerate `data/processed/google_subset_v1/` and metadata with `target_split_isolation` (§5) | Done in PR #132 | Earlier versions backed up locally; checksums in `reports/results/google_subset/task10_correction/SHA256SUMS` |
 | 6 | Before/after comparison and leakage audit (§6) | Done in PR #132, except the report | `reports/results/google_subset/task10_correction/`; report chapters follow `task10_downstream_updates.md` |
 | 7 | Update the target-null test; rerun Notebook 05 (§7) | Done in PR #132 | Notebook 05 records the SHA-256 of its Notebook 04 inputs |
-| 8 | Notebook 06 one-time Google final test, if approved (§8) | **Remaining** | Waits on D-3; new manifest; reported as a new run |
+| 8 | Notebook 06 one-time Google final test, if approved (§8) | Done on `task10-path-a-google-final-test` | Frozen and run once at `450b5b6`; `reports/results/google_subset/task10_final_test/` |
 
 ### 4.7 Task 9: Alibaba 2018 Adapter Demonstration (#114)
 

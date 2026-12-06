@@ -113,37 +113,43 @@
         "reason": "Existing feasibility analysis supports deferring integration. Dataset V1/V2 identity needs reconciliation; observed memory and official recurrence are unavailable. No Task 11 Stage 2 results are reported."
       },
       "google_clusterdata2019": {
+        "approval_reference": "config/reporting_decisions/google_clusterdata2019.approval.json",
         "completion": "pipeline_artifacts_available",
         "decision_evidence": [
           "config/reporting_decisions/google_clusterdata2019.evidence.json"
         ],
-        "decision_manifest": "reports/results/google_subset/decision_manifest.json",
-        "decision_outcome": "pending",
+        "decision_manifest": "reports/results/google_subset/task10_final_test/decision_manifest.json",
+        "decision_outcome": "corrected_final_test",
         "decision_record": "config/reporting_decisions/google_clusterdata2019.json",
-        "decision_status": "decision_pending",
+        "decision_status": "documented_outcome",
+        "decision_summary": "Documented reporting outcome for google_clusterdata2019: corrected_final_test.",
         "evidence": [
-          "reports/results/google_subset/final_test_run_metadata.json",
-          "reports/results/google_subset/decision_manifest.json",
+          "reports/results/google_subset/task10_final_test/final_test_run_metadata.json",
+          "reports/results/google_subset/task10_final_test/decision_manifest.json",
+          "reports/results/google_subset/task10_final_test/README.md",
+          "reports/results/google_subset/task10_correction/README.md",
           "docs/data/google_subset_pipeline_analysis.md",
           "docs/planning/github_issues/task10_google_subset_corrections_and_rerun.md",
-          "reports/results/google_subset/n05_ml_metadata.json",
+          "reports/results/google_subset/task10_correction/n05_ml_metadata.json",
           "reports/results/google_subset/ml_feature_manifest.json"
         ],
         "expected_artifacts": {
-          "decision_manifest": "0669ca5c3cdec70a1013c886fbce4c0efc3746b936b7b0748f106523d40fa775",
-          "metadata": "71961278053bcaa6ab1f47e8af7e789bb0bc58faf3b7dc37bb1e0ce011afbb5b",
-          "results": "3a83f94ffc5e67675d85b7ff33ce6867e2067d0a6ca9231c825fffdd22c19219",
-          "run_record": "a933ac23889c9229650b98da71f714532ce21ff52ec30ae2d1f6aa3da25c2c39"
+          "decision_manifest": "adecf9282b6ba29b552b2ac6adf7c79b38ff55d5c3187a24ee4c0b2d29d05d62",
+          "metadata": "7d54819067f9477f048ec8e6a83186fc9e23fe07c830d1b6699bca8a73d951b6",
+          "output_checksums": "bb314bb1bc4fcf7929c2c7ab7147ea802ba71e5e61bfb75e4ef73cc7166bcce8",
+          "results": "4ac02722329591b608adb63461bd471c9f6f099857edfeaf7d8466bb3976837e",
+          "run_record": "a51222443b0f5fbd6bbd97fc81504e0e5c46cc8a4d25adbd58e39b561eca1e52"
         },
         "limitations": [
           "Subset scale limits how far the Google results generalize to the full ClusterData2019 trace.",
           "The small validation population limits confidence in model and policy selection."
         ],
-        "metadata": "reports/results/google_subset/n04_metadata.json",
+        "metadata": "reports/results/google_subset/task10_correction/n04_metadata.json",
+        "output_checksums": "reports/results/google_subset/task10_final_test/SHA256SUMS",
         "producer_dataset_id": "google_subset_v1",
-        "reason": "Existing frozen Google results are displayed with F3/F4 contamination and F7/F8 limitations. Reporting treatment is governed by the validated dataset decision record.",
-        "results": "reports/results/google_subset/tables/final_test_policy_comparison.csv",
-        "run_record": "reports/results/google_subset/final_test_run_metadata.json"
+        "reason": "Google results are the Task 10 corrected final test: split-isolated targets (decision D-1) and one final-test run on frozen decisions (decision D-3). The earlier 29 Oct 2026 final test is superseded. F7/F8 limitations remain.",
+        "results": "reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv",
+        "run_record": "reports/results/google_subset/task10_final_test/final_test_run_metadata.json"
       }
     },
     "historical_report": "reports/results/cross_dataset_pr1",
@@ -153,11 +159,11 @@
   "dataset_decisions": [
     {
       "dataset_id": "google_clusterdata2019",
-      "decision_status": "decision_pending",
-      "decision_summary": "No documented team approval supplied. Decision remains pending.",
-      "evidence_sha256": "b209a7b45ca0abb0e64906a956b79c6ff7f766f4cc52ca8b323d787c7492de9c",
-      "outcome": "pending",
-      "record_sha256": "faf588d30596d7cde04f7922e69c58cd59f47825e4160da2614c9a282cfb390b"
+      "decision_status": "documented_outcome",
+      "decision_summary": "Documented reporting outcome for google_clusterdata2019: corrected_final_test.",
+      "evidence_sha256": "ebb7f8faa7b30b179f829c0ae88c7e31e2af20deb2943771e8a039f7b8a088be",
+      "outcome": "corrected_final_test",
+      "record_sha256": "5771a055f778ca71a6abdf55245e593070b07322d29d87a4fea7450a407b9a32"
     },
     {
       "dataset_id": "alibaba_gpu_v2020",
@@ -189,7 +195,7 @@
     "numpy": "2.5.4",
     "pandas": "2.3.3",
     "pyarrow": "23.0.1",
-    "python": "3.12.15"
+    "python": "3.12.9"
   },
   "executable_code": {
     "capability_registry": {
@@ -372,7 +378,7 @@
         "path": "scripts/build_final_cross_dataset_report.py",
         "path_base": "executing_checkout",
         "role": "generator",
-        "sha256": "31d39a9e7c723cea09252f94d3c9f27951135e188efc99a8c99ce5e1fc2da805"
+        "sha256": "3a409478223c9fda76e577d387b19126e82107a00723f20732b133752e15ab5c"
       },
       {
         "path": "src/canonical/schema.py",
@@ -384,7 +390,7 @@
         "path": "src/reporting/artifact_provenance.py",
         "path_base": "executing_checkout",
         "role": "published_evidence_validator",
-        "sha256": "ae5b0898775aeee130b546c491c0c052e8c4327cd28521be5cec67bf86bc9166"
+        "sha256": "ee6459ef75ae9ef274b4e2db5d316caefc6f730426b240676c89055855a1c6ae"
       },
       {
         "path": "src/reporting/summary_validation.py",
@@ -396,7 +402,7 @@
         "path": "src/reporting/metadata_schema.py",
         "path_base": "executing_checkout",
         "role": "report_metadata_schema",
-        "sha256": "41d32436537c94c0509e9e48934c1b2295ffb8b0ee99e9fbb982794679cbeb50"
+        "sha256": "ea8b966684f5b43ece47d34ddd9c58eb75ef47f552bb3be4b8d9ca3cdb731283"
       },
       {
         "path": "scripts/verify_alibaba_gpu_2020_artifacts.py",
@@ -464,31 +470,31 @@
     },
     {
       "path": "conclusion_evidence.csv",
-      "sha256": "5a1015d3a7d6a87b11f26089160e595dff78aa87004ea448da7c84351287ec29"
+      "sha256": "b5e66c464756fa534902c2b8342e953d5b8a7a657b8b8f128d5817b06f5b0afc"
     },
     {
       "path": "conclusion_evidence.md",
-      "sha256": "a72229e7380faceb9a6475dee8246e2207ce573595111bd4fbdde037ab4a39e7"
+      "sha256": "a4b1727aa2cca94232fa0c46c42f9a5b00a9cb0844d3702e2636c11bee14671d"
     },
     {
       "path": "conclusions.md",
-      "sha256": "57072c0f16dd0f9ef9771e83e03e9d53b84bc1b58d5afc2e5348b1434aea079c"
+      "sha256": "ff792ef95a16efdd2550a7d180c6e0273e6d61cab87626f538fe00c5844d879e"
     },
     {
       "path": "contract_comparison.csv",
-      "sha256": "c26a0a52e737c1178abee58208e0fd07f5c2c0cd9d6ffc81442cada84beab52f"
+      "sha256": "5044c20f85591f8c959841c298e02581a4796c0678449fe812d3f9f9453f29d3"
     },
     {
       "path": "contract_comparison.md",
-      "sha256": "70449576c4dde8d2d799fec8fd6f83eef8a8bc92a68bf89a8288006c60a5a0b2"
+      "sha256": "539daaf3f19243f3d3d6f7a97b245d79879d90ea49f3c72c7cebbbaac7057052"
     },
     {
       "path": "dataset_status.csv",
-      "sha256": "a497257b131b03dadb202a24ab498aead0ae2035c3c0ae28a1ac7827d85c6a0a"
+      "sha256": "fd6352554cc7e42730a87577148cc79b8607158fb36620dcd8dab157ce3826e2"
     },
     {
       "path": "dataset_status.md",
-      "sha256": "7a00f2e63f18555789722c7a84b4100dbcb5025d250d1dcbe81d0481939a7559"
+      "sha256": "0731481140e5738fb50e3ddd6fd9035a8e74875151db796f337f1f5432a1f37a"
     },
     {
       "path": "evidence_status.csv",
@@ -500,71 +506,71 @@
     },
     {
       "path": "google_clusterdata2019/01_cpu.csv",
-      "sha256": "6ccff355c9e2f16a275b23738267aea165c4a99ce48dcce8af61134235f6575f"
+      "sha256": "de460690002a257a633d9176f0f5440b96aec7ceef04cf67f041e88e35d6134a"
     },
     {
       "path": "google_clusterdata2019/01_cpu.md",
-      "sha256": "bfc863730bbb2904b70cdddf0834a6d116055b133bce06c71cd749aeaf64e09d"
+      "sha256": "d4bd39e7653e0a491af1943efbc2d914451ec5a47bc243523f159c28ba6d8aa2"
     },
     {
       "path": "google_clusterdata2019/01_cpu.svg",
-      "sha256": "3024118da27dbe81a5c26404e25dca6c3e9f21ccaa30c51f2bd4f04d3a1fc82c"
+      "sha256": "420de639f8ff25ecc9363210d49b868c01fe114749424df520a9c0db660c30fe"
     },
     {
       "path": "google_clusterdata2019/02_memory.csv",
-      "sha256": "b77911b6aa5d7541ee4adc00a8eca9f024e50367620d67129746105918b44ca8"
+      "sha256": "f101b1f2f7e89f0745534b88729107888a1f90f98f631721a9dc289a299879fa"
     },
     {
       "path": "google_clusterdata2019/02_memory.md",
-      "sha256": "490fe58c3085c755c3a2b956389cf1ae3de655217f174ba46c8a91aa827dbf0a"
+      "sha256": "a46b5f47ca814606c6c22df72ef5231d7bc0bfff6df4279367117d322dfe4ee9"
     },
     {
       "path": "google_clusterdata2019/02_memory.svg",
-      "sha256": "9d3f742cf4a1b67a61b030eae59e48ccc0aa5cee8520dfef14e8e1a0184f27ae"
+      "sha256": "e0c790f6d20317d8808ec1f29ec829c1209d1f53821bf20c2493fb98e92c592f"
     },
     {
       "path": "google_clusterdata2019/03_any_resource.csv",
-      "sha256": "6293d0b1807ea1132fef1cd6bce3fa16d7c99f035d42329def20d1d0c9bbc095"
+      "sha256": "a7f83e1f5743df160628ed0e984f077b4b0bb92c9cbff4a670ea61315b563cf8"
     },
     {
       "path": "google_clusterdata2019/03_any_resource.md",
-      "sha256": "8f5b5d21cb927941c5e4c882a9344fa560cad697dd2c5f63d040e11706ba00b8"
+      "sha256": "353b836a2606c2b6d3b03fc45cb8c596afa2014bd613ff21983edc778aa8fe0f"
     },
     {
       "path": "google_clusterdata2019/03_any_resource.svg",
-      "sha256": "3a142123a289dd8559105f1785c24710e8def50d78ecf867662e745347a78832"
+      "sha256": "a23c80d120847ab5d9430b0736e9721f7c663664848f577aa8dc2571661201d9"
     },
     {
       "path": "google_clusterdata2019/results.csv",
-      "sha256": "ba16160603d97965f23191ca6ec2d29facd94aff80a1e4d3eb6d1607fa3c42ec"
+      "sha256": "36d88e01cf6318f58785e338ce0753fc2474b93c037e29f8e6f1c86dd2b29b0e"
     },
     {
       "path": "google_clusterdata2019/results.md",
-      "sha256": "1a3bd1cf2d6a9006d797ab229b378d21b2252992f4aa2643d58a78ec473edee8"
+      "sha256": "098e14cdf836d7f2f2bfa95876504f49775f1224f04048ac899c04d5135efd3b"
     },
     {
       "path": "limitations.md",
-      "sha256": "aa7102d308496a19e7b9f3e705fec56f0de98733543d30448b2cb07c289713cd"
+      "sha256": "9f3d8691753221e63d36982f6c797d8b478cd2c2e47a25a84815a5fefa42d125"
     },
     {
       "path": "report.md",
-      "sha256": "4c3710cb4f442b7e1eb479533053ca756ef587847d4a30c6124ced9f0a4de179"
+      "sha256": "e4fbf9d8c2477fd3acc451fbe688375ce79b73e61239af90b2a016900d4397f9"
     },
     {
       "path": "report_provenance.json",
-      "sha256": "8df55367b0f63062b11b9a54fe3f7a74455accfcf1440bdaf761162d275024c2"
+      "sha256": "b05c024862c325562fa8c263f7fc7b76c4ef853768c7580bc0ef84bad9b21c65"
     },
     {
       "path": "report_sources.csv",
-      "sha256": "f0982520ec6b7242903e90cf0bed25fd85701042176a7fbd29602745f9928142"
+      "sha256": "28c8610345e6650232cc532827ceff8d8d11b0dbb6d0f5a9a00c19daf0c7658d"
     },
     {
       "path": "reporting_decisions.csv",
-      "sha256": "1d7ba098a378f0af172c43b7be89ea900fa374bbd5d7c564e0d5c84d744c7458"
+      "sha256": "5c3026f49068758eaf501f77b412db53e236f9d1dfd12883de40ab105454ce17"
     },
     {
       "path": "reporting_decisions.md",
-      "sha256": "fd8a3695ec42cfd0e316f17c399a4f967fed6d6111a288cbcbd1aa545a260b32"
+      "sha256": "7fca3b33267fdf5a61be5a26f3776ee93d70e3c0edf850f1a83bdc16df28794d"
     }
   ],
   "project_completion": false,
@@ -603,19 +609,24 @@
       "sha256": "9b0a6ad5e7bce05c585c38e2a5aac82fd587d37c3c3e3cbc4c2546790949106c"
     },
     {
+      "path": "config/reporting_decisions/google_clusterdata2019.approval.json",
+      "path_base": "input_artifact_root",
+      "sha256": "4ec759bcd043146355572eda54c3bd79714525caf9d3c585bf16547543edb4e4"
+    },
+    {
       "path": "config/reporting_decisions/google_clusterdata2019.evidence.json",
       "path_base": "input_artifact_root",
-      "sha256": "b209a7b45ca0abb0e64906a956b79c6ff7f766f4cc52ca8b323d787c7492de9c"
+      "sha256": "ebb7f8faa7b30b179f829c0ae88c7e31e2af20deb2943771e8a039f7b8a088be"
     },
     {
       "path": "config/reporting_decisions/google_clusterdata2019.json",
       "path_base": "input_artifact_root",
-      "sha256": "faf588d30596d7cde04f7922e69c58cd59f47825e4160da2614c9a282cfb390b"
+      "sha256": "5771a055f778ca71a6abdf55245e593070b07322d29d87a4fea7450a407b9a32"
     },
     {
       "path": "docs/data/alibaba_gpu_2020_evidence_and_limitations.md",
       "path_base": "input_artifact_root",
-      "sha256": "d298c08c6145a6f8a13bf8fcc81f1891193b55551bc6f7971354f5bdd7ff9f2c"
+      "sha256": "381af494aa220358d3f045223a99fbe6b08c3a3ebd81aebcaf1fd9aa7c6380e0"
     },
     {
       "path": "docs/data/azure_vm_traceadvisor_feasibility.md",
@@ -625,7 +636,7 @@
     {
       "path": "docs/data/google_subset_pipeline_analysis.md",
       "path_base": "input_artifact_root",
-      "sha256": "d688b206046422473c29f59145f4732eb595e2ad391ad2f5a4529448c25f15b6"
+      "sha256": "d3423bc439fcd890235e3059b7cb71f15f2a50fb1cc94af3051458cff297c5c5"
     },
     {
       "path": "docs/design/discussion_summary_2026-11-16.md",
@@ -635,7 +646,7 @@
     {
       "path": "docs/planning/github_issues/task10_google_subset_corrections_and_rerun.md",
       "path_base": "input_artifact_root",
-      "sha256": "0b629e3be6b982a90247fd262754c034c3b993c0341137bb5753c6bf99ad893d"
+      "sha256": "ef5e03bca007cb425142bb9ea344376fa24aa4a7667404cc620067159bd66914"
     },
     {
       "path": "docs/planning/github_issues/task11_azure_vm_dataset_integration.md",
@@ -703,34 +714,49 @@
       "sha256": "e5af8dbaffa81bf0f62d261239d4c5f184e3a1532ebb782210db238897d9039b"
     },
     {
-      "path": "reports/results/google_subset/decision_manifest.json",
-      "path_base": "input_artifact_root",
-      "sha256": "0669ca5c3cdec70a1013c886fbce4c0efc3746b936b7b0748f106523d40fa775"
-    },
-    {
-      "path": "reports/results/google_subset/final_test_run_metadata.json",
-      "path_base": "input_artifact_root",
-      "sha256": "a933ac23889c9229650b98da71f714532ce21ff52ec30ae2d1f6aa3da25c2c39"
-    },
-    {
       "path": "reports/results/google_subset/ml_feature_manifest.json",
       "path_base": "input_artifact_root",
       "sha256": "b0b8a1356fe1a5412d8a9e32ed0d7c6992a614596ce882fced2402bf35153e5e"
     },
     {
-      "path": "reports/results/google_subset/n04_metadata.json",
+      "path": "reports/results/google_subset/task10_correction/README.md",
       "path_base": "input_artifact_root",
-      "sha256": "71961278053bcaa6ab1f47e8af7e789bb0bc58faf3b7dc37bb1e0ce011afbb5b"
+      "sha256": "26218d2bfccf66d14bcdb6b635e6ad92419e263d572408a34b1765edf62816db"
     },
     {
-      "path": "reports/results/google_subset/n05_ml_metadata.json",
+      "path": "reports/results/google_subset/task10_correction/n04_metadata.json",
       "path_base": "input_artifact_root",
-      "sha256": "1705328652d3a6df7e81cd5c61314dd464d10b0821d6d0975f654622b2314159"
+      "sha256": "7d54819067f9477f048ec8e6a83186fc9e23fe07c830d1b6699bca8a73d951b6"
     },
     {
-      "path": "reports/results/google_subset/tables/final_test_policy_comparison.csv",
+      "path": "reports/results/google_subset/task10_correction/n05_ml_metadata.json",
       "path_base": "input_artifact_root",
-      "sha256": "3a83f94ffc5e67675d85b7ff33ce6867e2067d0a6ca9231c825fffdd22c19219"
+      "sha256": "e2c8843f06f01e51907d0062fba44ff5735581ff3a39a281e73c3b1c55d51c08"
+    },
+    {
+      "path": "reports/results/google_subset/task10_final_test/README.md",
+      "path_base": "input_artifact_root",
+      "sha256": "c7e6066d5474acc848929152dc38041ec2ff33a0a8399e476fd6cd729b680240"
+    },
+    {
+      "path": "reports/results/google_subset/task10_final_test/SHA256SUMS",
+      "path_base": "input_artifact_root",
+      "sha256": "bb314bb1bc4fcf7929c2c7ab7147ea802ba71e5e61bfb75e4ef73cc7166bcce8"
+    },
+    {
+      "path": "reports/results/google_subset/task10_final_test/decision_manifest.json",
+      "path_base": "input_artifact_root",
+      "sha256": "adecf9282b6ba29b552b2ac6adf7c79b38ff55d5c3187a24ee4c0b2d29d05d62"
+    },
+    {
+      "path": "reports/results/google_subset/task10_final_test/final_test_run_metadata.json",
+      "path_base": "input_artifact_root",
+      "sha256": "a51222443b0f5fbd6bbd97fc81504e0e5c46cc8a4d25adbd58e39b561eca1e52"
+    },
+    {
+      "path": "reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv",
+      "path_base": "input_artifact_root",
+      "sha256": "4ac02722329591b608adb63461bd471c9f6f099857edfeaf7d8466bb3976837e"
     }
   ],
   "upstream_evidence": {
@@ -833,15 +859,14 @@
     },
     "google_clusterdata2019": {
       "dataset_id": "google_clusterdata2019",
-      "decision_manifest_sha256": "0669ca5c3cdec70a1013c886fbce4c0efc3746b936b7b0748f106523d40fa775",
-      "execution_commit": "e59349e04a8fb87f8097780462cb2464a9e5d337",
+      "decision_manifest_sha256": "adecf9282b6ba29b552b2ac6adf7c79b38ff55d5c3187a24ee4c0b2d29d05d62",
+      "execution_commit": "450b5b621fdf7d6c8f3230ef798fc5cbcbe7e8a7",
       "external_physical_artifact_bytes": "UNVERIFIED: not inspected by reporting",
       "final_population_size": 259,
       "historical_exactly_once_execution": "not independently observed",
       "limitations": [
-        "F3/F4: cross-split targets and contaminated validation; not leakage-safe final results.",
         "F7/F8: abnormal/incomplete records and multi-machine aggregation remain limitations.",
-        "Task 10 correction or documented retention is governed by the validated dataset decision record."
+        "Corrected under Task 10 (D-1, D-3); the 29 Oct 2026 final test is kept unchanged as the superseded earlier record."
       ],
       "producer_dataset_id": "google_subset_v1",
       "published_artifact_bytes": "verified",

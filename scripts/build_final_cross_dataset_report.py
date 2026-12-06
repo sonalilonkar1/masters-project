@@ -345,14 +345,16 @@ def build_report(config: dict, root: Path, out_dir: Path, *, strict=False, requi
                 if dataset == ALIBABA:
                     upstream_evidence[dataset] = artifact_provenance.validate_alibaba_evidence(spec, read_json, read_input)
                 elif dataset == GOOGLE:
-                    upstream_evidence[dataset] = artifact_provenance.validate_google_evidence(spec, read_json, read_input)
+                    upstream_evidence[dataset] = artifact_provenance.validate_google_evidence(
+                        spec, read_json, read_input, decision_rows[-1]["outcome"])
             except (ValueError, KeyError, TypeError) as exc:
                 raise ReportError(str(exc)) from exc
         mode = spec.get("completion", "not_attempted")
         if mode not in {"pipeline_artifacts_available", "adapter_demonstration", "feasibility_only",
                         "not_attempted", "deferred"}:
             raise ReportError(f"{dataset}: unsupported completion status")
-        status, reason = "provisional", (artifact_provenance.reporting_context(dataset) if final_mode else
+        status, reason = "provisional", (artifact_provenance.reporting_context(dataset, decision_rows[-1]["outcome"])
+                                         if final_mode else
                                          spec.get("reason", "Verification not supplied"))
         if final_mode:
             status = "published_evidence_validated" if dataset == ALIBABA else spec["decision_status"]
@@ -363,7 +365,10 @@ def build_report(config: dict, root: Path, out_dir: Path, *, strict=False, requi
         sections += [f"## {dataset}", "", reason, ""]
         if final_mode and spec.get("limitations"):
             sections += [*(f"- {item}" for item in spec["limitations"]), ""]
-        if dataset == GOOGLE:
+        if dataset == GOOGLE and final_mode and decision_rows[-1]["outcome"] == artifact_provenance.GOOGLE_CORRECTED:
+            sections += ["Task 10 before/after comparison: `reports/results/google_subset/task10_correction/README.md`. "
+                         "Corrected final test: `reports/results/google_subset/task10_final_test/README.md`.", ""]
+        elif dataset == GOOGLE:
             google_decision = ("Task 10 before/after comparison: **pending approved artifacts**. "
                                if not final_mode or decision_rows[-1]["decision_status"] == "decision_pending" else
                                "Task 10 before/after comparison: not supplied. Documented reporting outcome: "
@@ -472,11 +477,15 @@ def build_report(config: dict, root: Path, out_dir: Path, *, strict=False, requi
         table("reporting_decisions", pd.DataFrame(decision_rows))
         table("conclusion_evidence", pd.DataFrame(conclusion_rows))
         contents["limitations.md"] = artifact_provenance.limitations_text(config, upstream_evidence, ORDER, decision_rows)
+        google_corrected = any(r["dataset_id"] == GOOGLE and r["outcome"] == artifact_provenance.GOOGLE_CORRECTED
+                               for r in decision_rows)
         contents["conclusions.md"] = ("# Reporting conclusions\n\n"
             "Alibaba reports the authoritative published November 15 run, with memory peak outcomes first "
             "and CPU average-usage sizing, not peak safety. This is evidence-linked reporting, not reproduced inference.\n\n"
-            "Google results remain subject to the recorded reporting decision and F3/F4/F7/F8 limitations. "
-            "Azure and Alibaba 2018 have no recommendation scores in this bundle.\n\n"
+            + ("Google reports the Task 10 corrected final test, subject to F7/F8 limitations. "
+               if google_corrected else
+               "Google results remain subject to the recorded reporting decision and F3/F4/F7/F8 limitations. ")
+            + "Azure and Alibaba 2018 have no recommendation scores in this bundle.\n\n"
             "No dataset-wide numeric ranking or claim of common resource units is supported. "
             "Coverage and legacy slack-reduction metrics are not inferred from these summaries.\n\n"
             "[Within-dataset Request and Hybrid source values](conclusion_evidence.md) provide "

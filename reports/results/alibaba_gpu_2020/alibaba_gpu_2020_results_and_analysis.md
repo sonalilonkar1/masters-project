@@ -145,7 +145,7 @@ Source: `final_test/final_test_sensitivity.csv`.
 |---|---|---|
 | Requests | Generous: Request has few memory violations (3.16%) but 2.6× Hybrid's memory waste | Too low: Request violates 54.47% (any resource) |
 | Effect of larger `min_runs` | Safer (fallback to a generous request); P99 at 10 selected | Less safe (fallback to a low request); P99 at 1 selected |
-| ML alone | Most efficient; 44.77% memory violations | Most efficient; 32.82% any-resource violations |
+| ML alone | Most efficient; 44.77% memory violations | Most efficient; 30.12% any-resource violations (Task 10 corrected final test) |
 | Hybrid against its safeguard | Fewer violations than P99 on both resources at almost the same memory waste | Fewer violations than P95 on every metric at almost the same waste |
 | Best policy on violations | Hybrid (both resources) | Hybrid (any resource and memory); P99 for CPU |
 

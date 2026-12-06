@@ -165,15 +165,18 @@ def alibaba_figures() -> None:
 
 
 def google_figures() -> None:
-    out = GOOGLE / "figures"
-    test = pd.read_csv(GOOGLE / "tables/final_test_policy_comparison.csv")
-    val = pd.read_csv(GOOGLE / "tables/validation_policy_comparison.csv")
+    # Task 10 (D-3): the corrected run. The 29 Oct figures in google_subset/figures/
+    # are kept unchanged as the record of the earlier run.
+    out = GOOGLE / "task10_final_test" / "figures"
+    test = pd.read_csv(GOOGLE / "task10_final_test/tables/final_test_policy_comparison.csv")
+    val = pd.read_csv(GOOGLE / "task10_final_test/tables/validation_policy_comparison.csv")
     val = val[~val["supplementary"]]
-    baselines = pd.read_csv(GOOGLE / "tables/baseline_validation_comparison.csv")
+    baselines = pd.read_csv(GOOGLE / "task10_correction/baseline_validation_comparison.csv")
 
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.8))
     _tradeoff_panel(axes[0], test, "average_cpu_waste", "cpu_violation_pct",
-                    "CPU", "Average CPU waste (normalized units)", "CPU violation rate (%)")
+                    "CPU", "Average CPU waste (normalized units)", "CPU violation rate (%)",
+                    offsets={"ML": (4, -12), "Mean": (6, 4)})
     _tradeoff_panel(axes[1], test, "average_memory_waste", "memory_violation_pct",
                     "Memory", "Average memory waste (normalized units)", "Memory violation rate (%)",
                     offsets={"Request": (6, 5), "Mean": (6, -10)})

@@ -1,6 +1,6 @@
 # Updates After Task 10 (#115): Google Results Downstream
 
-**Status:** Waiting on Task 10. Recorded 2026-11-18.
+**Status:** Done. Recorded 2026-11-18; D-3 approved 2026-12-05 and Path A carried out in PR #137 (corrected final test at `450b5b6`, `reports/results/google_subset/task10_final_test/`). Path B was not taken. The Google capability profile (decision D-2) is a separate issue. The rest of this brief is the original plan.
 **Trigger:** Task 10 PR 1 (split-isolated targets, branch `task10-google-split-isolation`, `3c964ba`) merges, and decision D-3 (Notebook 06, the Google final test) is recorded.
 **Related:** `task10_google_subset_corrections_and_rerun.md`, Task 12 (#117), Task 15 (#120, PR #131), Task 16.
 

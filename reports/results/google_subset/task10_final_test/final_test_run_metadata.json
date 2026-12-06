@@ -1,0 +1,23 @@
+{
+  "run_at_utc": "2026-12-05T20:27:33+00:00",
+  "decision_manifest_sha256": "adecf9282b6ba29b552b2ac6adf7c79b38ff55d5c3187a24ee4c0b2d29d05d62",
+  "code_state": {
+    "commit": "450b5b621fdf7d6c8f3230ef798fc5cbcbe7e8a7",
+    "uncommitted_changes": false
+  },
+  "test_occurrences": 731,
+  "evaluated_occurrences": 259,
+  "policies": [
+    "Request",
+    "Mean",
+    "P90",
+    "P95",
+    "P99",
+    "ML",
+    "Hybrid"
+  ],
+  "outputs": {
+    "policy_comparison": "final_test_policy_comparison.csv",
+    "row_level": "final_test_row_level.parquet"
+  }
+}

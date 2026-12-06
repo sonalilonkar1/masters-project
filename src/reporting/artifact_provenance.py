@@ -76,7 +76,17 @@ DATASET_LIMITATIONS = {
 }
 
 
-def reporting_context(dataset):
+GOOGLE = "google_clusterdata2019"
+# Task 10 decision D-3: Google results come from the corrected one-time final test.
+GOOGLE_CORRECTED = "corrected_final_test"
+GOOGLE_CORRECTED_CONTEXT = ("Google results are the Task 10 corrected final test: split-isolated targets "
+                            "(decision D-1) and one final-test run on frozen decisions (decision D-3). "
+                            "The earlier 29 Oct 2026 final test is superseded. F7/F8 limitations remain.")
+
+
+def reporting_context(dataset, outcome=None):
+    if dataset == GOOGLE and outcome == GOOGLE_CORRECTED:
+        return GOOGLE_CORRECTED_CONTEXT
     return REPORTING_CONTEXT[dataset]
 
 
@@ -105,7 +115,7 @@ def validate_decision(dataset, spec, read_json, read_input):
             f"{dataset}: decision record dataset/schema mismatch")
     status = spec["decision_status"]
     require(record.get("status") == status, f"{dataset}: decision status contradicts record")
-    outcomes = {"google_clusterdata2019": {"retain_provisional"},
+    outcomes = {GOOGLE: {"retain_provisional", GOOGLE_CORRECTED},
                 "azure_public_vm_v2": {"feasibility_only"},
                 "alibaba_clustertrace2018": {"deferred"}, ALIBABA: {"accepted_published_run"}}
     outcome = record.get("outcome")
@@ -150,8 +160,9 @@ def limitations_text(config, upstream, order, decisions):
     lines = ["# Reporting limitations", "",
              "Verified published bytes and metadata do not establish historical execution or inference reproduction.", "",
              completion_statement(decisions_complete(decisions)), ""]
+    outcomes = {r["dataset_id"]: r["outcome"] for r in decisions}
     for dataset in order:
-        lines += [f"## {dataset}", "", reporting_context(dataset), ""]
+        lines += [f"## {dataset}", "", reporting_context(dataset, outcomes.get(dataset)), ""]
         lines.extend(f"- {item}" for item in config["datasets"][dataset].get("limitations", []))
         evidence = upstream.get(dataset, {})
         for item in evidence.get("unverified_items", []):
@@ -320,15 +331,24 @@ def validate_alibaba_evidence(spec, read_json, read_input):
     }
 
 
-def validate_google_evidence(spec, read_json, read_input):
-    """Validate legacy Google identity without certifying contamination fixes."""
+def validate_google_evidence(spec, read_json, read_input, outcome=None):
+    """Validate the Google run identity.
+
+    Legacy outcomes are reported with F3/F4 contamination. The corrected
+    outcome additionally requires a final decision manifest and split-isolated
+    Notebook 04 metadata, and binds metadata, manifest, run record and results
+    to one run, so files from different runs cannot be combined. It checks those
+    recorded facts, not the correction itself.
+    """
     require(spec.get("producer_dataset_id") == "google_subset_v1", "Google producer alias mismatch")
     expected = spec.get("expected_artifacts")
-    require(isinstance(expected, dict) and set(expected) == {"metadata", "results", "run_record", "decision_manifest"},
+    required = {"metadata", "results", "run_record", "decision_manifest"}
+    require(isinstance(expected, dict) and set(expected) in (required, required | {"output_checksums"}),
             "Google frozen source digests required")
+    raws = {}
     for key, checksum in expected.items():
-        raw, _ = read_input(spec[key])
-        require(digest(raw) == checksum, f"Google {key}: frozen source checksum mismatch")
+        raws[key], _ = read_input(spec[key])
+        require(digest(raws[key]) == checksum, f"Google {key}: frozen source checksum mismatch")
     decision, decision_ref = read_json(spec["decision_manifest"])
     record, _ = read_json(spec["run_record"])
     require(decision.get("dataset") == spec["producer_dataset_id"], "Google decision dataset mismatch")
@@ -339,15 +359,56 @@ def validate_google_evidence(spec, read_json, read_input):
     require(type(population) is int and population > 0, "Google evaluated population invalid")
     require(type(record.get("test_occurrences")) is int and record["test_occurrences"] >= population,
             "Google test/evaluated populations invalid")
-    return {"dataset_id": "google_clusterdata2019", "producer_dataset_id": spec["producer_dataset_id"],
+    f7_f8 = "F7/F8: abnormal/incomplete records and multi-machine aggregation remain limitations."
+    if outcome == GOOGLE_CORRECTED:
+        require(decision.get("status") == "final", "Google corrected final test requires a final decision manifest")
+        metadata, _ = read_json(spec["metadata"])
+        require(metadata.get("target_split_isolation") is True,
+                "Google corrected final test requires split-isolated Notebook 04 metadata")
+        _require_google_run_binding(spec, raws, decision, record)
+        limitations = [f7_f8, "Corrected under Task 10 (D-1, D-3); the 29 Oct 2026 final test is kept unchanged "
+                              "as the superseded earlier record."]
+    else:
+        limitations = ["F3/F4: cross-split targets and contaminated validation; not leakage-safe final results.",
+                       f7_f8,
+                       "Task 10 correction or documented retention is governed by the validated dataset decision record."]
+    return {"dataset_id": GOOGLE, "producer_dataset_id": spec["producer_dataset_id"],
             "decision_manifest_sha256": decision_ref["sha256"],
             "execution_commit": record["code_state"]["commit"], "final_population_size": population,
             "published_metadata_consistency": "verified", "published_artifact_bytes": "verified",
             "external_physical_artifact_bytes": "UNVERIFIED: not inspected by reporting",
             "scientific_inference_reproduction": "UNVERIFIED", "historical_exactly_once_execution": "not independently observed",
-            "limitations": ["F3/F4: cross-split targets and contaminated validation; not leakage-safe final results.",
-                            "F7/F8: abnormal/incomplete records and multi-machine aggregation remain limitations.",
-                            "Task 10 correction or documented retention is governed by the validated dataset decision record."]}
+            "limitations": limitations}
+
+
+def _require_google_run_binding(spec, raws, decision, record):
+    """Bind the Notebook 04 metadata, results CSV and run record to the frozen manifest.
+
+    The manifest records the metadata checksum among its frozen inputs; the run's
+    SHA256SUMS records the manifest, run record and results written by Notebook 06.
+    Files are matched by their exact producer path, and an ambiguous SHA256SUMS
+    (a malformed line, a repeated path or a repeated file name) is refused.
+    """
+    require("output_checksums" in raws, "Google corrected final test requires the run's output checksums")
+    producer = f"data/processed/{spec['producer_dataset_id']}"
+    require(decision.get("input_sha256", {}).get(f"{producer}/metadata.json") == digest(raws["metadata"]),
+            "Google metadata does not match the input frozen in the decision manifest")
+    require(record.get("outputs", {}).get("policy_comparison") == spec["results"].rsplit("/", 1)[-1],
+            "Google results file is not the run record's policy comparison")
+    listed, names = {}, set()
+    for line in raws["output_checksums"].decode("utf-8").splitlines():
+        if not line.strip():
+            continue
+        checksum, separator, path = line.partition("  ")
+        require(separator and len(checksum) == 64 and path and path == path.strip(),
+                "Google run output checksums: malformed line")
+        name = path.rsplit("/", 1)[-1]
+        require(path not in listed and name not in names, "Google run output checksums: ambiguous entry")
+        listed[path] = checksum
+        names.add(name)
+    for key in ("decision_manifest", "run_record", "results"):
+        path = f"{producer}/{spec[key].rsplit('/', 1)[-1]}"
+        require(listed.get(path) == digest(raws[key]), f"Google {key} does not match the run's output checksums")
 
 
 def trace_metric_cells(contents, config, read_input):
@@ -503,7 +564,7 @@ def validate_bundle(directory, artifact_root, executing_root):
     decisions = [validate_decision(d, config["datasets"][d], read_json, read_input) for d in order]
     require(manifest.get("dataset_decisions") == decisions, "dataset decisions disagree with validated records")
     upstream = {ALIBABA: validate_alibaba_evidence(config["datasets"][ALIBABA], read_json, read_input),
-                "google_clusterdata2019": validate_google_evidence(config["datasets"]["google_clusterdata2019"], read_json, read_input)}
+                GOOGLE: validate_google_evidence(config["datasets"][GOOGLE], read_json, read_input, decisions[0]["outcome"])}
     require(manifest.get("upstream_evidence") == upstream, "unsupported upstream verification claims")
     require((directory / "limitations.md").read_text() == limitations_text(config, upstream, order, decisions),
             "human-readable limitations disagree with provenance")

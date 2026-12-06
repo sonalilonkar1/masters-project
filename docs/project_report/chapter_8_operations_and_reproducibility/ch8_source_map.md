@@ -3,7 +3,7 @@
 **Purpose:** for each Chapter 8 section, the sources describing how TraceAdvisor is run, reproduced and used. Chapter 8 is about **operating the system**: running the pipelines, reproducing results, the repository layout, and the developer-facing API and frontend. Design reasons for the artifact layer are in Chapter 4 §4.4 and implementation in Chapter 5 §5.6; refer to them.
 
 **Scope rules**
-- The REST API and web frontend are not implemented yet: 8.3 describes the planned design, with image placeholders for frontend screenshots (advisor guidance, 30 Oct 2026); no framework names until chosen.
+- The REST API and web frontend are implemented by Tasks 15 and 16. Section 8.3 describes the verified bundle, read-only `/api/v1` service, static HTML/CSS/JavaScript frontend, native SVG charts, and the final verified-bundle screenshots.
 - Alibaba Task 7 is merged and run (30 Oct 2026); the ML and final-test steps are described from the merged scripts.
 - Style: formal prose; commands may be shown in short code blocks; citations only for the two datasets.
 
@@ -32,22 +32,26 @@
 | Data setup | System guide §2.2 (Google Kaggle sample at `subset/borg_traces_data.csv`), §2.3 (Alibaba official tables, checksums in `config/alibaba_gpu_2020_sources.json`) |
 | Repository layout | System guide §3; README "Project Structure": `src/` (canonical, adapters, sources, features, baselines, models, policies, evaluation), `pipelines/google_subset/`, `scripts/`, `config/`, `tests/`, `data/` (local only), `reports/results/` (final results), `reports/eval/` (earlier baseline experiments), `docs/` |
 | What is versioned | Code, docs, config and final results in Git; raw and processed data local (Chapter 4 §4.4) |
-| Provenance records | Google `decision_manifest.json` and `final_test_run_metadata.json`; Alibaba `metadata.json`, `count_report.md`, `SHA256SUMS`, Alibaba `ml/decision_manifest.json`, `ml/final_test_runs.jsonl`, `final_test/run_record.json` (copies in `reports/results/alibaba_gpu_2020/`) |
-| Reproduction limits | Each final test can be run once per manifest. Google: freeze from a clean checkout of `e59349e` (`googlepipeline_finalrun.md` §8). Alibaba: run PR1 and the final test at one clean commit (the published run used `ea6aa08`; the first execution used `fe38ea0`, Chapter 6 §6.2); a new PR1 lock gives a new manifest. Published run versions: `ml/decision_manifest.json` `library_versions` (Python 3.11.15, pandas 3.0.2, scikit-learn 1.8.0, XGBoost 3.2.0) |
+| Provenance records | Google `task10_final_test/decision_manifest.json` and `final_test_run_metadata.json` (the 29 Oct copies one folder up are superseded); Alibaba `metadata.json`, `count_report.md`, `SHA256SUMS`, Alibaba `ml/decision_manifest.json`, `ml/final_test_runs.jsonl`, `final_test/run_record.json` (copies in `reports/results/alibaba_gpu_2020/`) |
+| Reproduction limits | Each final test can be run once per manifest. Google: the corrected final test was frozen and run from a clean checkout of `450b5b6` (`reports/results/google_subset/task10_final_test/README.md`); the superseded 29 Oct run used `e59349e` (`googlepipeline_finalrun.md` §8). Alibaba: run PR1 and the final test at one clean commit (the published run used `ea6aa08`; the first execution used `fe38ea0`, Chapter 6 §6.2); a new PR1 lock gives a new manifest. Published run versions: `ml/decision_manifest.json` `library_versions` (Python 3.11.15, pandas 3.0.2, scikit-learn 1.8.0, XGBoost 3.2.0) |
 | Tests | `pytest` in the locked environment (Chapter 6) |
 | Earlier experiments | Azure Resource Central, Splitwise, ModServe notebooks and `reports/eval/` (system guide §11): kept for context, not part of the evaluated system |
 
 ## 8.3 Developer-Facing API and Web Frontend 
 
-**What the section says:** the planned read-only REST API over the published artifacts and the web frontend built on it, with Figures 8.1 and 8.2 as screenshot placeholders.
+**What the section says:** the implemented read-only FastAPI service over the verified UI bundle and the static web frontend served by the same process, including the risk-based recommendation view and policy comparison shown in Figures 8.1 and 8.2.
 
 | Kind | Source |
 |---|---|
-| Design | Chapter 4 §4.4 (read-only, decoupled from the pipeline, units and dataset labels travel with every value), Figure 4.4; Chapter 2 §2.2.6 |
-| Content served | Recommendations per policy and split, evaluation summaries, units, CPU semantics label, dataset labels; organized by dataset, workload and policy |
-| Data source | Published artifacts under `data/processed/` and `reports/results/` |
-| Deployment | General description: the API reads published files and needs no access to the pipeline or raw data |
-| Not to claim | Framework names, hosting, authentication or endpoints until the implementation exists |
+| Backend/API | `src/service/api.py`, `src/service/bundle.py`, `src/service/schemas.py`; Task 15 PR #131 |
+| API contract | `docs/design/recommendation_api_openapi.json`; `/api/v1` |
+| Verified UI bundle | `reports/results/ui/manifest.json`, `risk_levels.json`, `rules.json`, per-dataset bundle files, `SHA256SUMS` |
+| Frontend | `web/index.html`, `web/styles.css`, `web/app.js`; static HTML/CSS/JavaScript served by FastAPI |
+| Risk mapping | `config/ui_risk_levels.json`: Restrictive → Hybrid, Balanced → P95, Efficient → P90 |
+| Frontend behavior | Task 16 tests in `tests/test_web_ui.py`; fixture bundle in `tests/fixtures/ui_bundle/` |
+| Final screenshots | `chapter_8_operations_and_reproducibility/figures/fig_8_1.png` and `fig_8_2.png`, captured only from `bundle_status: verified`; captions identify the dataset, selected risk level, Request baseline and Google evaluation caveat. Retaken on 5 Dec 2026 from the re-exported bundle (`b949c3f2…`, corrected Google final test): headless Chrome at a 1360-px viewport, the same Google workload with Restrictive selected (Figure 8.1, device scale 2) and the policy-comparison section (Figure 8.2, scale 1); `diagrams/compose_fig_8_2.py` builds `fig_8_2_compact.png` with crop boundaries at 967 and 1,781 px |
+| Local run | `uvicorn --factory src.service.api:create_app`, then `http://127.0.0.1:8000/` |
+
 
 ---
 
@@ -55,7 +59,7 @@
 
 | # | Item | Finding | Effect on Chapter 8 |
 |---|---|---|---|
-| 1 | 8.3 status | No API or frontend code in the repository (30 Oct 2026) | Written as planned, with placeholders; replace them with screenshots once built |
+| 1 | 8.3 status | Task 15 API and Task 16 frontend are implemented and verified locally | Written as implemented; Figures 8.1 and 8.2 use verified-bundle screenshots |
 | 2 | Lock file | `requirements-lock.txt` committed in `02184f2`; header gives the install commands | Quote the commands |
 | 3 | Alibaba scripts | All five scripts on `main` (ML in PR #98, final test in PR #102) | Describe the full run order |
 | 4 | `reports/` layout | `reports/results/` (final) and `reports/eval/` (earlier experiments); kept as is | Describe both |

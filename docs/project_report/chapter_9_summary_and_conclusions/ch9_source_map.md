@@ -16,7 +16,7 @@
 | System | Chapter 2 (subsystems); Chapter 4 §4.1 (canonical model, profiles, adapters) |
 | Policies | Chapter 4 §4.2 (Request, Mean, P90/P95/P99 with `min_runs`, ML, Hybrid = max(ML, safeguard)) |
 | Evaluation | Chapter 4 §4.3 (replay, separate CPU and memory metrics, fixed populations, lock and one-time test) |
-| Google results | Chapter 7 §7.2 (test: Hybrid 12.36% any-resource violation, P99 14.67%, Request 54.47%; Hybrid waste ≈ P95) |
+| Google results | Chapter 7 §7.2 (corrected test: Hybrid 11.58% any-resource violation, P99 14.67%, Request 54.47%; Hybrid waste ≈ P95) |
 | Alibaba results | Chapter 7 §7.3: final test Hybrid 3.18% memory / 3.62% CPU violation vs P99@10 3.44% / 6.45% at 8.70 vs 8.67 GB memory waste; Request 3.16% memory at 22.31 GB; ML 45.53% memory at 1.30 GB (published second execution) |
 
 ## 9.2 Conclusions
@@ -24,18 +24,18 @@
 | Conclusion to evaluate | Evidence |
 |---|---|
 | History-based percentiles reduce violations relative to requests where requests are too low (Google), and reduce waste where requests are generous (Alibaba memory) | Chapter 7 §7.2.1, §7.3 |
-| An accurate ML model alone is efficient but under-provisions often | Google test: ML 32.82% any-resource violation at the lowest waste; Alibaba test: ML 45.53% memory / 45.53% CPU at the lowest waste, despite R² 0.54 / 0.76 on validation |
-| The Hybrid safeguard combines the two: never more violations than its safeguard, at close to the safeguard's waste | Google test: 12.36 vs P95 17.37, waste 7.637 vs 7.616 CPU; Alibaba test: memory 3.18 vs P99 3.44 (8.70 vs 8.67 GB), CPU 3.62 vs 6.45 |
+| An accurate ML model alone is efficient but under-provisions often | Google test: ML 30.12% any-resource violation at the lowest waste; Alibaba test: ML 45.53% memory / 45.53% CPU at the lowest waste, despite R² 0.54 / 0.76 on validation |
+| The Hybrid safeguard combines the two: never more violations than its safeguard, at close to the safeguard's waste | Google test: 11.58 vs P95 17.37, waste 7.640 vs 7.616 CPU; Alibaba test: memory 3.18 vs P99 3.44 (8.70 vs 8.67 GB), CPU 3.62 vs 6.45 |
 | Canonical model and capability profiles allow one evaluation across structurally different traces without pretending they measure the same thing | Chapter 4 §4.1–4.3, Table 4.1 |
-| Strict temporal controls are necessary and observable | Chapter 6 §6.2 (checks; Google cross-split finding and its sensitivity) |
+| Strict temporal controls are necessary and observable | Chapter 6 §6.2 (checks; the Google cross-split finding, its correction and the audit) |
 | The Google findings hold on Alibaba; what differs is the role of the request (low on Google, generous on Alibaba), which decides whether a larger `min_runs` adds or removes safety | Chapter 7 §7.4; `alibaba_gpu_2020_results_and_analysis.md` §8 |
 
 ## 9.3 Limitations and Recommendations for Further Research
 
 | Limitation | Source |
 |---|---|
-| Google targets cross the validation/test boundary (104 of 329 scored validation occurrences); validation somewhat optimistic; selected baseline unchanged on validation-period targets | Chapter 4 §4.1.7; Chapter 6 §6.2; Chapter 7 §7.5 sensitivity; system guide §13 |
-| Small Google populations (329 / 259); Kaggle 31-day sample, not the full trace | `googlepipeline_finalrun.md` §7 |
+| Not a limitation any more: Google targets first crossed the validation/test boundary (104 of 329 validation occurrences); corrected under Task 10 and the final test rerun once, with unchanged decisions. Chapter 9 therefore does not list it | Chapter 4 §4.1.7; Chapter 6 §6.2; Chapter 7 §7.5; `reports/results/google_subset/task10_correction/README.md`, `task10_final_test/README.md` |
+| Small Google populations (225 / 259); Kaggle 31-day sample, not the full trace | `reports/results/google_subset/task10_final_test/README.md` §3; `googlepipeline_finalrun.md` §7 |
 | Normalized Google units; waste not in cores or GB; no numeric cross-dataset comparison | Chapter 4 §4.1.1 |
 | Alibaba CPU is a lifetime average, not peak safety | Chapter 4 §4.1.1, §4.3 |
 | Alibaba selection bias: 36.8% of roles eligible; 98% of evaluated roles single-instance; telemetry about day 19 to 68.9 | Chapter 4 §4.1.6; `alibaba_gpu_2020_results_tasks1_6.md` §2, §6 |
@@ -47,7 +47,6 @@
 | Recommendation | Source |
 |---|---|
 | Direct quantile modelling with calibration | Chapter 4 §4.2.2 (quantile regression considered, not adopted) |
-| Split-isolated Google targets | Chapter 4 §4.1.7 |
 | Further datasets through the adapter framework (Alibaba 2018 deferred; Azure VM as a CPU-only portability check) | `docs/design/adapter_framework.md`; `docs/data/azure_vm_traceadvisor_feasibility.md`; system guide §11 |
 | Cold-start recommendations from similar workloads | Chapter 7 §7.5; this limitation |
 | GPU sizing | Chapter 5 §5.1.1 |

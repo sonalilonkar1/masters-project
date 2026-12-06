@@ -98,8 +98,8 @@ def figure_2_1():
                                                      "Waste, shortfall"])
     d.box("AR", 3.0, y3, 1.75, "Artifact repository", ["Views, targets, models", "Manifest, metrics",
                                                         "Checksums"])
-    d.box("API", 4.85, y3, 1.3, "REST API", ["(planned)", "Read-only access"])
-    d.box("FE", 6.35, y3, 1.2, "Web frontend", ["(planned)", "Recommendations", "Policy comparison"])
+    d.box("API", 4.85, y3, 1.3, "REST API", ["Read-only access"])
+    d.box("FE", 6.35, y3, 1.2, "Web frontend", ["Recommendations", "Policy comparison"])
     d.arrow("SRC", "PREP", "raw files")
     d.arrow("PREP", "ADP", "prepared\nrecords")
     d.arrow("ADP", "CAN", "mapped records", sides="bt")
@@ -186,8 +186,8 @@ def figure_4_4():
     for i, (key, title, lines) in enumerate(items):
         d.box(key, 0.8 + i * 1.35, 1.25, 1.2, title, lines)
     d.box("REPO", 1.6, 0.35, 2.0, "Artifact repository", ["checksums, metadata"])
-    d.box("API", 3.9, 0.35, 1.5, "REST API (planned)", ["read-only"])
-    d.box("FE", 5.95, 0.35, 1.9, "Web frontend (planned)", ["workloads, recommendations"])
+    d.box("API", 3.9, 0.35, 1.5, "REST API", ["read-only"])
+    d.box("FE", 5.95, 0.35, 1.9, "Web frontend", ["workloads, recommendations"])
     d.arrow("A1", "REPO", start=(1.6, 0.95), end=(1.6, 0.53))
     d.arrow("REPO", "API")
     d.arrow("API", "FE")

@@ -1,6 +1,6 @@
 {
   "dataset_id": "google_clusterdata2019",
-  "source": "reports/results/google_subset/tables/final_test_policy_comparison.csv",
+  "source": "reports/results/google_subset/task10_final_test/tables/final_test_policy_comparison.csv",
   "policies": [
     {
       "policy": "Request",
@@ -111,15 +111,15 @@
       "valid_any_resource_violation_count": 259,
       "valid_cpu_utilization_count": 259,
       "valid_memory_utilization_count": 259,
-      "cpu_violation_pct": 30.115830115830118,
-      "memory_violation_pct": 18.91891891891892,
-      "any_resource_violation_pct": 32.818532818532816,
-      "average_cpu_utilization": 0.43060633704985196,
-      "average_memory_utilization": 0.3117969959541286,
-      "average_cpu_waste": 0.4244154898420778,
-      "average_memory_waste": 0.13007739553246989,
-      "average_cpu_shortfall": 1.0654027073271497,
-      "average_memory_shortfall": 0.16520821103131345,
+      "cpu_violation_pct": 27.027027027027028,
+      "memory_violation_pct": 18.146718146718147,
+      "any_resource_violation_pct": 30.115830115830118,
+      "average_cpu_utilization": 0.43041626970539976,
+      "average_memory_utilization": 0.3132381954599192,
+      "average_cpu_waste": 0.4479470140843063,
+      "average_memory_waste": 0.13550064792615546,
+      "average_cpu_shortfall": 1.0512998817553445,
+      "average_memory_shortfall": 0.159459088182079,
       "policy_id": "ml"
     },
     {
@@ -131,15 +131,15 @@
       "valid_any_resource_violation_count": 259,
       "valid_cpu_utilization_count": 259,
       "valid_memory_utilization_count": 259,
-      "cpu_violation_pct": 10.81081081081081,
-      "memory_violation_pct": 7.722007722007722,
-      "any_resource_violation_pct": 12.355212355212355,
-      "average_cpu_utilization": 0.24193105462897826,
-      "average_memory_utilization": 0.19026191454802188,
-      "average_cpu_waste": 7.636559261268323,
-      "average_memory_waste": 1.545781996723876,
-      "average_cpu_shortfall": 0.3645568214719875,
-      "average_memory_shortfall": 0.041556688495101905,
+      "cpu_violation_pct": 10.424710424710424,
+      "memory_violation_pct": 6.94980694980695,
+      "any_resource_violation_pct": 11.583011583011583,
+      "average_cpu_utilization": 0.2444054273061925,
+      "average_memory_utilization": 0.1924252330710828,
+      "average_cpu_waste": 7.639681378368626,
+      "average_memory_waste": 1.5456026664191806,
+      "average_cpu_shortfall": 0.36445496019414075,
+      "average_memory_shortfall": 0.041356580313928214,
       "policy_id": "hybrid"
     }
   ]

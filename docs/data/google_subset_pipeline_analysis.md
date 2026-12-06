@@ -4,6 +4,8 @@
 **Method:** The findings come from parsing the notebook JSON, reading the saved files in `data/processed/google_subset_v1/` (read-only), checking git history, and recomputing results in memory. One file outside the directory was used: `src/evaluation/evaluator.py` was imported, not modified, to reproduce the Notebook 04 baseline selection exactly. No other repository files were changed in producing this analysis.
 **Cell numbering:** Cell numbers are 0-based positions in each notebook's cell list. Markdown cells are counted.
 
+> **Historical analysis (Task 10, #115).** This analysis describes the pipeline before the Task 10 correction. F3/F4 (cross-split targets and test-period validation labels) are corrected: targets are now built inside each split, the validation population is 225 occurrences with 0 test-period targets (`reports/results/google_subset/task10_correction/README.md`), and the Google final test was rerun once on the corrected artifacts (`reports/results/google_subset/task10_final_test/README.md`). The findings below are kept unchanged as the record.
+
 ---
 
 ## 1. Executive Summary

@@ -6,16 +6,15 @@ Final project completion remains pending documented dataset decisions.
 
 ## google_clusterdata2019
 
-Existing frozen Google results are displayed with F3/F4 contamination and F7/F8 limitations. Reporting treatment is governed by the validated dataset decision record.
+Google results are the Task 10 corrected final test: split-isolated targets (decision D-1) and one final-test run on frozen decisions (decision D-3). The earlier 29 Oct 2026 final test is superseded. F7/F8 limitations remain.
 
 - Subset scale limits how far the Google results generalize to the full ClusterData2019 trace.
 - The small validation population limits confidence in model and policy selection.
 - external_physical_artifact_bytes: UNVERIFIED: not inspected by reporting
 - historical_exactly_once_execution: not independently observed
 - scientific_inference_reproduction: UNVERIFIED
-- F3/F4: cross-split targets and contaminated validation; not leakage-safe final results.
 - F7/F8: abnormal/incomplete records and multi-machine aggregation remain limitations.
-- Task 10 correction or documented retention is governed by the validated dataset decision record.
+- Corrected under Task 10 (D-1, D-3); the 29 Oct 2026 final test is kept unchanged as the superseded earlier record.
 
 ## alibaba_gpu_v2020
 

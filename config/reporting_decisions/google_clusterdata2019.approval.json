@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "dataset_id": "google_clusterdata2019",
+  "status": "documented_outcome",
+  "outcome": "corrected_final_test",
+  "approval_reference": "config/reporting_decisions/google_clusterdata2019.approval.json",
+  "summary": "Documented reporting outcome for google_clusterdata2019: corrected_final_test."
+}
