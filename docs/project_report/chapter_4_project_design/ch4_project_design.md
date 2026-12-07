@@ -108,7 +108,7 @@ After selection, the chosen model for each resource is refitted on the training 
 
 ### 4.2.3 Hybrid Safeguard Layer
 
-The two families of policies fail in opposite directions. An accurate model predicts close to typical usage, and with a log-transformed target it tends to predict low, so on its own it under-provisions often. A high historical percentile rarely falls short but often over-provisions, and it cannot react to information outside the workload's own history. The Hybrid policy combines them, for each resource, as
+The two families of policies fail in opposite directions. An accurate model predicts close to typical usage, and with a log-transformed target it tends to predict low, so on its own it under-provisions often. A high historical percentile rarely falls short but often over-provisions, and it cannot react to information outside the workload's own history. The Hybrid policy, named in Section 1.4 as this project's own policy rather than an existing product, combines them, for each resource, as
 
 > Hybrid recommendation = max(ML prediction, safeguard baseline).
 

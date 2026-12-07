@@ -15,6 +15,18 @@
 \usepackage[hidelinks]{hyperref}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \hyphenation{op-tical net-works semi-conduc-tor}
+% No paragraph leaves a single line at the bottom or top of a column.
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+% Let floats share a page with text instead of leaving large gaps or float-only pages.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
 
 \begin{document}
 \onecolumn
