@@ -52,7 +52,7 @@
 | Results | `reports/results/google_subset/googlepipeline_finalrun.md` |
 | Reference | Kaggle sample: https://www.kaggle.com/datasets/derrickmwiti/google-2019-cluster-sample; `docs/references/References.md` |
 
-### 3.3.2 Second Dataset: Alibaba GPU Cluster Trace 2020 *(proposed new title)*
+### 3.3.2 Second Dataset: Alibaba GPU 2020 *(proposed new title)*
 
 **What the section says:** what the trace is (Alibaba PAI GPU cluster, 2020), the six official tables, why it was chosen (official `group` recurrence tag on 99.86% of jobs; memory peak in the same unit as the request; only such trace of the twelve Alibaba traces examined), and its limits (CPU only as a lifetime average; 36.8% of role-occurrences eligible; telemetry covers about day 19 to day 68.9).
 

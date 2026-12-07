@@ -63,7 +63,7 @@ Each row describes one task instance over one usage window of up to five minutes
 
 The sample has no explicit run or recurrence identifiers. TraceAdvisor reconstructs runs from the usage windows and identifies a recurring workload by the combination of its user and collection logical name. The main limitation is size: the 31-day sample yields 3,473 training, 675 validation and 731 test occurrences, so results on Google are based on hundreds rather than thousands of evaluated occurrences.
 
-\subsubsection{Second Dataset: Alibaba GPU Cluster Trace 2020}\label{sec:3.3.2}
+\subsubsection{Second Dataset: Alibaba GPU 2020}\label{sec:3.3.2}
 
 The Alibaba GPU Cluster Trace 2020 (\texttt{cluster-trace-gpu-v2020}) is a public trace of a production cluster running machine learning jobs on Alibaba's Platform for AI (PAI). It records jobs, the task roles within each job, the individual instances that ran each role, per-instance resource measurements and the specifications of the machines. TraceAdvisor uses six of its seven official tables (Table~\ref{tab:3.2}); the seventh, a machine-level metric table, is outside the project's scope. The tables are distributed as compressed archives of headerless CSV files, and their column names come from separate header files.
 

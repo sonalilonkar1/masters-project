@@ -38,7 +38,7 @@ class Diagram:
         h = (len(lines) + 1) * LINE + 0.16
         self.ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="square,pad=0",
                                          facecolor=FILL, edgecolor=EDGE, linewidth=0.7,
-                                         linestyle="--" if dashed else "-"))
+                                         linestyle="--" if dashed else "-", zorder=2))
         top = y + h / 2 - 0.08 - LINE / 2
         self.ax.text(x, top, title, ha="center", va="center", fontweight="bold")
         for i, line in enumerate(lines, start=1):
@@ -72,7 +72,8 @@ class Diagram:
         p, q = self._to_edge(a, p, q), self._to_edge(b, q, p)
         self.ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=7, color=ARROW,
                                           linewidth=0.7, linestyle="--" if dashed else "-",
-                                          connectionstyle=f"arc3,rad={rad}", shrinkA=0, shrinkB=0))
+                                          connectionstyle=f"arc3,rad={rad}", shrinkA=0, shrinkB=0,
+                                          zorder=1))  # below the boxes (2), above the frames (0)
         if label:
             # Labels sit beside the arrow, never on it: above a horizontal arrow, right of a vertical one.
             horizontal = abs(q[0] - p[0]) >= abs(q[1] - p[1])
